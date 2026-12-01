@@ -1,0 +1,27 @@
+OVERVIEW: A shared pool of slim iOS simulators for coding agents.
+
+Agents: follow the simflock skill (`simflock setup --skill` links it). Every command prints JSON on
+stdout; a failure is one JSON object on stderr with error, action, message and, where there is one,
+next.
+
+USAGE: simflock <subcommand>
+
+OPTIONS:
+  --version               Show the version.
+  -h, --help              Show help information.
+
+SUBCOMMANDS:
+  claim                   Get a simulator, or the claim this caller already has (and renew its
+                          lease).
+  release                 Give back the matching claim of this caller: reset, kept warm.
+  status                  Show simulators, claims, leases and memory against the budget.
+  doctor                  Check the Mac, the pool and each setup item, and name the setup command
+                          for any missing.
+  setup                   Set up the config file, and per agent the skill link, hooks and sandbox
+                          rule.
+  init                    Write or update this project's .simflock.json: the device, runtime and
+                          default set of a plain claim.
+  hook                    Run as a Claude Code or Codex hook; reads the hook JSON on stdin.
+  uninstall               Undo setup, and delete the simulators simflock created and its state.
+
+  See 'simflock help <subcommand>' for detailed help.

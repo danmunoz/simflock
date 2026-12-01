@@ -1,0 +1,59 @@
+{
+    "com.apple.Bridge" =     {
+        ApplicationType = System;
+        Bundle = "file:///private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.114.0.SK6x1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2027.2.simruntime/Contents/Resources/RuntimeRoot/Applications/Bridge.app/";
+        CFBundleDisplayName = Watch;
+        CFBundleExecutable = Bridge;
+        CFBundleIdentifier = "com.apple.Bridge";
+        CFBundleName = Watch;
+        CFBundleShortVersionString = "1.0";
+        CFBundleVersion = "1.0";
+        DataContainer = "file:///Users/tester/Library/Developer/CoreSimulator/Devices/A0000000-0000-4000-8000-000000000025/data/Containers/Data/Application/B0000000-0000-4000-8000-000000000001/";
+        GroupContainers =         {
+            "group.com.apple.bridge" = "file:///Users/tester/Library/Developer/CoreSimulator/Devices/A0000000-0000-4000-8000-000000000025/data/Containers/Shared/AppGroup/B0000000-0000-4000-8000-000000000002/";
+        };
+        IsAppClip = 0;
+        IsDeveloperApp = 0;
+        IsFirstParty = 1;
+        IsHidden = 0;
+        IsRemovable = 0;
+        Path = "/private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.114.0.SK6x1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/Applications/Bridge.app";
+        SBAppTags =         (
+            "watch-companion"
+        );
+    };
+    "com.apple.CarPlayApp" =     {
+        ApplicationType = System;
+        Bundle = "file:///private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.114.0.SK6x1y/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS%2027.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/CoreServices/CarPlay.app/";
+        CFBundleDisplayName = CarPlay;
+        CFBundleExecutable = CarPlay;
+        CFBundleIdentifier = "com.apple.CarPlayApp";
+        CFBundleName = CarPlay;
+        SBAppTags =         (
+        );
+    };
+    "com.example.SampleApp" =     {
+        ApplicationType = User;
+        Bundle = "file:///Users/tester/Library/Developer/CoreSimulator/Devices/A0000000-0000-4000-8000-000000000025/data/Containers/Bundle/Application/B0000000-0000-4000-8000-000000000003/SampleApp.app/";
+        CFBundleDisplayName = SampleApp;
+        CFBundleExecutable = SampleApp;
+        CFBundleIdentifier = "com.example.SampleApp";
+        CFBundleName = SampleApp;
+        CFBundleShortVersionString = "1.0";
+        CFBundleVersion = 1;
+        DataContainer = "file:///Users/tester/Library/Developer/CoreSimulator/Devices/A0000000-0000-4000-8000-000000000025/data/Containers/Data/Application/B0000000-0000-4000-8000-000000000004/";
+        IsAppClip = 0;
+        IsDeveloperApp = 1;
+        IsFirstParty = 0;
+        IsHidden = 0;
+        IsRemovable = 1;
+        Path = "/Users/tester/Library/Developer/CoreSimulator/Devices/A0000000-0000-4000-8000-000000000025/data/Containers/Bundle/Application/B0000000-0000-4000-8000-000000000003/SampleApp.app";
+        SBAppTags =         (
+        );
+    };
+    "com.example.Widgets" =     {
+        ApplicationType = User;
+        CFBundleIdentifier = "com.example.Widgets";
+        CFBundleName = Widgets;
+    };
+}

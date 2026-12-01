@@ -1,0 +1,12 @@
+OVERVIEW: Show simulators, claims, leases and memory against the budget.
+
+Prints one JSON object: the simulators, the claims with their IDs, checkouts, identities, owners
+and leases, memory against the budget, free disk and the pool's size, and dedicated simulators on
+an older runtime. Run it before reporting that everything is released.
+
+USAGE: simflock status [--human]
+
+OPTIONS:
+  --human                 Print a table instead of JSON.
+  --version               Show the version.
+  -h, --help              Show help information.

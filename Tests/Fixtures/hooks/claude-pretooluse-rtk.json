@@ -1,0 +1,17 @@
+{
+  "session_id": "c0de0008-0000-4000-8000-000000000008",
+  "transcript_path": "/Users/tester/.claude/projects/-Users-tester-Repos-sample-app/c0de0008-0000-4000-8000-000000000008.jsonl",
+  "cwd": "/Users/tester/Repos/sample-app",
+  "prompt_id": "c0de0009-0000-4000-8000-000000000009",
+  "permission_mode": "default",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "rtk simflock status",
+    "description": "Run simflock status"
+  },
+  "tool_use_id": "toolu_000000000000000000000005"
+}

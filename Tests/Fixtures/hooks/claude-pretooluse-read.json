@@ -1,0 +1,16 @@
+{
+  "session_id": "c0de0006-0000-4000-8000-000000000006",
+  "transcript_path": "/Users/tester/.claude/projects/-Users-tester-Repos-sample-app/c0de0006-0000-4000-8000-000000000006.jsonl",
+  "cwd": "/Users/tester/Repos/sample-app",
+  "prompt_id": "c0de0007-0000-4000-8000-000000000007",
+  "permission_mode": "default",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Read",
+  "tool_input": {
+    "file_path": "/private/tmp/claude-0/-Users-tester-Repos-sample-app/c0de0006-0000-4000-8000-000000000006/tasks/task0000.output"
+  },
+  "tool_use_id": "toolu_000000000000000000000004"
+}

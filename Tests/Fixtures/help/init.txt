@@ -1,0 +1,25 @@
+OVERVIEW: Write or update this project's .simflock.json: the device, runtime and default set of a
+plain claim.
+
+In a terminal with no value flag it shows a form; otherwise it sets what the flags name and prints
+one JSON object. In a linked worktree it writes the main worktree's file by default (every worktree
+reads it), or this checkout's with --here. Every value is checked against the installed device
+types and runtimes. It never runs git: show the owner the file, then commit it or ignore it.
+Locale, appearance and permissions are not manifest keys; they stay in the project's own test setup.
+
+USAGE: simflock init [--device <device>] [--runtime <runtime>] [--default <set>] [--name <name>] [--unset <key> ...] [--here] [--main] [--dry-run] [--yes]
+
+OPTIONS:
+  --device <device>       The device type, by name or identifier, such as "iPhone 18 Pro Max".
+  --runtime <runtime>     The runtime, as a version such as 27.2 or a runtime identifier.
+  --default <set>         The set a claim uses when it names none: base, account, intelligence,
+                          widgets.
+  --name <name>           The project name, for the account simulator and status (default: derived
+                          from the folders).
+  --unset <key>           Remove a key: name, device, runtime or default (repeatable).
+  --here                  Write this checkout's own file, which replaces the main worktree's here.
+  --main                  Write the main worktree's file, which every worktree reads.
+  --dry-run               Report what it would write and change nothing.
+  --yes                   Do not ask for the last confirmation in a terminal.
+  --version               Show the version.
+  -h, --help              Show help information.

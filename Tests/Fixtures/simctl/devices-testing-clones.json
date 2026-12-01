@@ -1,0 +1,38 @@
+{
+  "devices" : {
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2" : [
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/XCTestDevices\/A0000000-0000-4000-8000-000000000022\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000022",
+        "udid" : "A0000000-0000-4000-8000-000000000022",
+        "lastUsedAt" : "2026-11-24T09:40:00Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Booted",
+        "name" : "Clone 1 of simflock base 1"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/XCTestDevices\/A0000000-0000-4000-8000-000000000023\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000023",
+        "udid" : "A0000000-0000-4000-8000-000000000023",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Shutdown",
+        "name" : "Clone 2 of simflock base 1"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/XCTestDevices\/A0000000-0000-4000-8000-000000000024\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000024",
+        "udid" : "A0000000-0000-4000-8000-000000000024",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+        "state" : "Shutting Down",
+        "name" : "Clone 1 of iPhone 17"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4" : []
+  }
+}

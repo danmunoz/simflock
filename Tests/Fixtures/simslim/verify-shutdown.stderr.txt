@@ -1,0 +1,1 @@
+simslim: simulator must be booted to read its state (it is Shutdown)

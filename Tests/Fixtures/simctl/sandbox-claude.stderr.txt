@@ -1,0 +1,2 @@
+CoreSimulatorService connection became invalid.  Simulator services will no longer be available.
+Error opening log file (/Users/tester/Library/Logs/CoreSimulator/CoreSimulator.com.apple.CoreSimulator.simctl.log): Operation not permitted

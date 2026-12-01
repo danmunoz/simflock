@@ -1,0 +1,17 @@
+{
+  "session_id": "c0de0001-0000-4000-8000-000000000001",
+  "transcript_path": "/Users/tester/.claude/projects/-Users-tester-Repos-sample-app/c0de0001-0000-4000-8000-000000000001.jsonl",
+  "cwd": "/Users/tester/Repos/sample-app",
+  "prompt_id": "c0de0002-0000-4000-8000-000000000002",
+  "permission_mode": "default",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "/Users/tester/bin/simflock claim app",
+    "description": "Run simflock claim app (step 1)"
+  },
+  "tool_use_id": "toolu_000000000000000000000001"
+}

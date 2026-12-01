@@ -1,0 +1,232 @@
+{
+  "devices" : {
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2" : [
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000001\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000001",
+        "udid" : "A0000000-0000-4000-8000-000000000001",
+        "lastUsedAt" : "2026-11-23T20:42:03Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Booted",
+        "name" : "iPhone 18 Pro"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000002\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000002",
+        "udid" : "A0000000-0000-4000-8000-000000000002",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max",
+        "state" : "Shutdown",
+        "name" : "iPhone 18 Pro Max"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000003\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000003",
+        "udid" : "A0000000-0000-4000-8000-000000000003",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17e",
+        "state" : "Shutdown",
+        "name" : "iPhone 17e"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000004\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000004",
+        "udid" : "A0000000-0000-4000-8000-000000000004",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-Air",
+        "state" : "Shutdown",
+        "name" : "iPhone Air"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000005\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000005",
+        "udid" : "A0000000-0000-4000-8000-000000000005",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-mini-A20-Pro",
+        "state" : "Shutdown",
+        "name" : "iPad mini (A20 Pro)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000006\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000006",
+        "udid" : "A0000000-0000-4000-8000-000000000006",
+        "lastUsedAt" : "2026-10-27T17:00:17Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
+        "state" : "Shutdown",
+        "name" : "iPad Pro 13-inch (M5)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000007\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000007",
+        "udid" : "A0000000-0000-4000-8000-000000000007",
+        "lastUsedAt" : "2026-11-14T10:04:13Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M5-12GB",
+        "state" : "Shutdown",
+        "name" : "iPad Pro 11-inch (M5)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000008\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000008",
+        "udid" : "A0000000-0000-4000-8000-000000000008",
+        "lastUsedAt" : "2026-11-12T20:53:28Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-mini-A17-Pro",
+        "state" : "Shutdown",
+        "name" : "iPad mini (A17 Pro)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000009\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000009",
+        "udid" : "A0000000-0000-4000-8000-000000000009",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Air-13-inch-M4",
+        "state" : "Shutdown",
+        "name" : "iPad Air 13-inch (M4)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000010\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000010",
+        "udid" : "A0000000-0000-4000-8000-000000000010",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M4",
+        "state" : "Shutdown",
+        "name" : "iPad Air 11-inch (M4)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000011\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000011",
+        "udid" : "A0000000-0000-4000-8000-000000000011",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-A16",
+        "state" : "Shutdown",
+        "name" : "iPad (A16)"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000012\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000012",
+        "udid" : "A0000000-0000-4000-8000-000000000012",
+        "lastUsedAt" : "2026-11-06T18:19:58Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+        "state" : "Shutdown",
+        "name" : "iPhone 17"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000014\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000014",
+        "udid" : "A0000000-0000-4000-8000-000000000014",
+        "lastUsedAt" : "2026-11-24T09:12:40Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Booted",
+        "name" : "simflock base 1"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000015\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000015",
+        "udid" : "A0000000-0000-4000-8000-000000000015",
+        "lastUsedAt" : "2026-11-24T09:30:02Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Booted",
+        "name" : "simflock base 2"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000016\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000016",
+        "udid" : "A0000000-0000-4000-8000-000000000016",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Booting",
+        "name" : "simflock intelligence 1"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000017\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000017",
+        "udid" : "A0000000-0000-4000-8000-000000000017",
+        "lastUsedAt" : "2026-11-23T17:01:55Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17",
+        "state" : "Shutdown",
+        "name" : "simflock base 3"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000018\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000018",
+        "udid" : "A0000000-0000-4000-8000-000000000018",
+        "lastUsedAt" : "2026-11-24T08:00:00Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Shutting Down",
+        "name" : "simflock widgets 1"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000019\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000019",
+        "udid" : "A0000000-0000-4000-8000-000000000019",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
+        "state" : "Creating",
+        "name" : "simflock base 4"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4" : [
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000013\/data",
+        "dataPathSize" : 18337792,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000013",
+        "udid" : "A0000000-0000-4000-8000-000000000013",
+        "lastUsedAt" : "2026-11-19T11:29:00Z",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+        "state" : "Shutdown",
+        "name" : "iPhone Duo"
+      },
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000020\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000020",
+        "udid" : "A0000000-0000-4000-8000-000000000020",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+        "state" : "Shutdown",
+        "name" : "simflock base 5"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-26-1" : [
+      {
+        "dataPath" : "\/Users\/tester\/Library\/Developer\/CoreSimulator\/Devices\/A0000000-0000-4000-8000-000000000021\/data",
+        "dataPathSize" : 18341888,
+        "logPath" : "\/Users\/tester\/Library\/Logs\/CoreSimulator\/A0000000-0000-4000-8000-000000000021",
+        "udid" : "A0000000-0000-4000-8000-000000000021",
+        "lastUsedAt" : "2026-10-02T11:00:00Z",
+        "isAvailable" : false,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "state" : "Shutdown",
+        "name" : "simflock base 6",
+        "availabilityError" : "runtime profile not found using \"System\" match policy"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "session_id": "c0de0003-0000-4000-8000-000000000003",
+  "transcript_path": "/Users/tester/.claude/projects/-Users-tester-Repos-sample-app/c0de0003-0000-4000-8000-000000000003.jsonl",
+  "cwd": "/Users/tester/Repos/sample-app",
+  "prompt_id": "c0de0004-0000-4000-8000-000000000004",
+  "hook_event_name": "SessionEnd",
+  "reason": "other"
+}

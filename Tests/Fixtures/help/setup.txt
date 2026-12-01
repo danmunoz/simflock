@@ -1,0 +1,52 @@
+OVERVIEW: Set up the config file, and per agent the skill link, hooks and sandbox rule.
+
+In a terminal with no item flag it shows a checklist; otherwise it does what the flags name and
+prints one JSON object. With no item flag it sets up the config file only. None of it is needed for
+a claim outside a sandbox. A file it changes is copied to <file>.bak first.
+
+Sandbox (needed only where the agent sandboxes commands; `simflock setup --sandbox` writes it):
+- Claude Code: add "simflock *", "rtk proxy simflock *" to sandbox.excludedCommands in
+~/.claude/settings.json. Only simflock run alone leaves the sandbox: `simflock … && echo` and `cd …
+&& simflock …` stay inside and fail. The alternative that also covers chains:
+sandbox.network.allowMachLookup with com.apple.CoreSimulator.CoreSimulatorService and
+com.apple.CoreSimulator.simdiskimaged.
+- Codex: append prefix_rule(pattern=["simflock"], decision="allow") to ~/.codex/rules/default.rules
+(or a project's .codex/rules/). Threads with danger-full-access need no rule.
+
+Hooks (optional; `simflock setup --hooks` writes them; they apply from the agent's next session):
+- Claude Code, in ~/.claude/settings.json or a project's .claude/settings.json:
+  {"hooks": {
+    "PreToolUse": [{"matcher": "Bash",
+      "hooks": [{"type": "command", "command": "simflock hook"}]}],
+    "SessionEnd": [{
+      "hooks": [{"type": "command", "command": "simflock hook"}]}]
+  }}
+- Codex, in ~/.codex/hooks.json, then trust it in /hooks:
+  {"hooks": {
+    "SessionEnd": [{
+      "hooks": [{"type": "command", "command": "simflock hook"}]}]
+  }}
+
+By hand:
+- Device Hub: turn off Settings > "Stop simulators on quit", or quit it with Option held ("Quit and
+Keep Simulators Running"); otherwise quitting it shuts down every agent's simulator.
+- Once per project, only if the defaults do not fit: `simflock init` writes .simflock.json (device,
+runtime, default set); add project routing to AGENTS.md, and show the owner before committing.
+
+USAGE: simflock setup [--recommended] [--skill] [--hooks] [--sandbox] [--harness <harness> ...] [--default-device <default-device>] [--overwrite] [--dry-run] [--yes]
+
+OPTIONS:
+  --recommended           The config file, and the skill, hooks and sandbox rule for every agent
+                          found.
+  --skill                 Link the skill into each agent's skill folder.
+  --hooks                 Add the simflock hook to each agent's settings.
+  --sandbox               Add the sandbox rule that lets simflock run outside each agent's sandbox.
+  --harness <harness>     An agent to set up (repeatable; default: every agent found). (values:
+                          claude, codex)
+  --default-device <default-device>
+                          The device type to store as defaultDevice (default: the automatic one).
+  --overwrite             Replace an item that is set up differently.
+  --dry-run               Report what it would write and change nothing.
+  --yes                   Do not ask for the last confirmation in a terminal.
+  --version               Show the version.
+  -h, --help              Show help information.

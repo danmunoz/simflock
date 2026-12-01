@@ -1,0 +1,6 @@
+# SwiftPM build output
+/.build/
+/.swiftpm/
+xcuserdata/
+DerivedData/
+.DS_Store
