@@ -19,23 +19,27 @@ public enum SetupFiles {
 
     /// Writes `text` to `url`: the old file to `<file>.bak` first (unless `backup` is false), then
     /// a temporary file renamed into place. A new file gets mode 0644 and its folder is created.
+    /// A symbolic link stays one: the file it points at is written, so a settings file kept in a
+    /// dotfiles folder is not cut off from it. The `.bak` stays beside the link.
     public static func write(_ text: String, to url: URL, backup: Bool = true) throws(SimflockError) {
-        let path = url.path(percentEncoded: false)
-        let folder = url.deletingLastPathComponent().path(percentEncoded: false)
+        let linkPath = url.path(percentEncoded: false)
+        let path = try target(of: linkPath)
+        let folder = (path as NSString).deletingLastPathComponent
+        let name = (path as NSString).lastPathComponent
         try makeFolder(folder)
         var mode: mode_t = 0o644
         var info = stat()
         if lstat(path, &info) == 0 {
             mode = info.st_mode & 0o7777
             if backup {
-                let copy = path + ".bak"
+                let copy = linkPath + ".bak"
                 unlink(copy)
                 guard copyfile(path, copy, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 else {
                     throw writeError("copy to .bak", path: path, errno: errno)
                 }
             }
         }
-        let temporary = "\(folder)/.\(url.lastPathComponent).simflock-\(UUID().uuidString).tmp"
+        let temporary = "\(folder)/.\(name).simflock-\(UUID().uuidString).tmp"
         let fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode)
         guard fd >= 0 else { throw writeError("open", path: temporary, errno: errno) }
         do throws(SimflockError) {
@@ -48,6 +52,22 @@ public enum SetupFiles {
             unlink(temporary)
             throw error
         }
+    }
+
+    /// The file a write to `path` lands in: what a symbolic link at `path` points at, followed to
+    /// the end, else `path` itself.
+    static func target(of path: String) throws(SimflockError) -> String {
+        var current = path
+        for _ in 0..<32 {
+            var info = stat()
+            guard lstat(current, &info) == 0, info.st_mode & S_IFMT == S_IFLNK else { return current }
+            guard let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: current) else {
+                throw writeError("read the link", path: current, errno: errno)
+            }
+            current = destination.hasPrefix("/")
+                ? destination : ((current as NSString).deletingLastPathComponent as NSString).appendingPathComponent(destination)
+        }
+        throw writeError("follow the link", path: path, errno: ELOOP)
     }
 
     /// What is at a skill link's path.

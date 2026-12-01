@@ -183,7 +183,9 @@ import Testing
         #expect(result.released.isEmpty)
         let reasons = Dictionary(uniqueKeysWithValues: result.held.map { ($0.identity ?? "-", $0.reason) })
         #expect(reasons == ["s1/main": "selector", "s2/main": "other_session"])
-        #expect(result.next == nil)
+        // Only the caller's own claim is releasable, so it is the next.
+        let own = try #require(result.held.first { $0.identity == "s1/main" })
+        #expect(result.next == own.release && own.release == "simflock release --claim \(own.claimID)")
         #expect(try identities(bench) == ["s1/main", "s2/main"])
     }
 

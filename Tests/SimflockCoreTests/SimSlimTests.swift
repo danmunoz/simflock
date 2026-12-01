@@ -21,6 +21,7 @@ import Testing
     func make(state: String = "Booted", verify: ProcessResult = ProcessResult()) -> (SimSlim, FakeProcessRunner) {
         let runner = FakeProcessRunner { request in
             if request.executable.path == "/usr/bin/xcrun" { return ProcessResult(stdout: Self.listing(state: state)) }
+            if request.arguments == ["--version"] { return ProcessResult(stdout: Data("simslim 0.15.0\n".utf8)) }
             return verify
         }
         let environment = FakeEnvironment(variables: ["SIMFLOCK_SIMSLIM": Self.simslimPath])
@@ -81,8 +82,8 @@ import Testing
         let request = try #require(runner.requests.last)
         #expect(request.executable.path == Self.simslimPath)
         #expect(request.arguments == ["on", Self.udid, "--profile", "/tmp/simflock-profiles/base.json"])
-        #expect(request.timeout == nil)
-        // SimSlim runs simctl children: a timeout would end its whole group.
+        #expect(request.timeout == 300)
+        // SimSlim runs simctl children: a timeout ends its whole group.
         #expect(request.killScope == .processGroup)
     }
 
@@ -92,6 +93,34 @@ import Testing
         let sandbox = ProcessResult(status: 1, stderr: Fixture.data("simctl/sandbox-claude.stderr.txt"))
         let (sandboxed, _) = make(verify: sandbox)
         #expect(throws: Thrown(.sandboxed)) { try catchID { try sandboxed.on(udid: Self.udid, profile: Self.profile) } }
+    }
+
+    @Test(arguments: [
+        ("simslim 0.15.0\n", true), ("simslim 0.15.3 (build)\n", true), ("simslim 0.16.0\n", false),
+        ("simslim 0.1\n", false), ("simslim 0.150.0\n", false), ("garbled\n", false),
+    ])
+    func onRunsOnlyTheTestedMinorVersion(output: String, runs: Bool) throws {
+        let runner = FakeProcessRunner { request in
+            request.arguments == ["--version"] ? ProcessResult(stdout: Data(output.utf8)) : ProcessResult()
+        }
+        let environment = FakeEnvironment(variables: ["SIMFLOCK_SIMSLIM": Self.simslimPath])
+        let simctl = Simctl(runner: runner, environment: environment)
+        let simslim = SimSlim(runner: runner, environment: environment, executableURL: nil, simctl: simctl)
+        if runs {
+            try simslim.on(udid: Self.udid, profile: Self.profile)
+            #expect(runner.requests.last?.arguments.first == "on")
+        } else {
+            #expect(throws: Thrown(.setup)) { try catchID { try simslim.on(udid: Self.udid, profile: Self.profile) } }
+            #expect(runner.requests.map(\.arguments) == [["--version"]])
+        }
+    }
+
+    /// A hung `simslim on` or `verify` must not hold its prepare slot forever.
+    @Test func onOrVerifyPastItsLimitIsPrepareFailed() throws {
+        let (slow, runner) = make(verify: ProcessResult(status: SIGTERM, signaled: true, timedOut: true))
+        #expect(throws: Thrown(.prepareFailed)) { try catchID { try slow.on(udid: Self.udid, profile: Self.profile) } }
+        #expect(throws: Thrown(.prepareFailed)) { try catchID { try slow.verify(udid: Self.udid, profile: Self.profile) } }
+        #expect(runner.requests.filter { $0.arguments != ["--version"] }.map(\.timeout) == [300, 60])
     }
 
     /// `simslim on` stopped by a signal from outside leaves the simulator untouched or

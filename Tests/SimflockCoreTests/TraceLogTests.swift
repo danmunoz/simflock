@@ -45,9 +45,12 @@ import Testing
         #expect(Self.lines(trace.file).map { $0["n"] as? Int } == [3])
     }
 
-    @Test func switchVariableTurnsItOff() {
+    /// Off by default: its lines hold arguments, folders and process names.
+    @Test func switchVariableTurnsItOn() {
+        let unset = FakeEnvironment(variables: [Paths.homeVariable: "/tmp/x"])
         let off = FakeEnvironment(variables: [TraceLog.switchVariable: "0", Paths.homeVariable: "/tmp/x"])
-        let on = FakeEnvironment(variables: [Paths.homeVariable: "/tmp/x"])
+        let on = FakeEnvironment(variables: [TraceLog.switchVariable: "1", Paths.homeVariable: "/tmp/x"])
+        #expect(TraceLog.from(environment: unset, clock: FakeClock(), pid: 1) == nil)
         #expect(TraceLog.from(environment: off, clock: FakeClock(), pid: 1) == nil)
         #expect(TraceLog.from(environment: on, clock: FakeClock(), pid: 1)?.file.path(percentEncoded: false) == "/tmp/x/trace.jsonl")
     }

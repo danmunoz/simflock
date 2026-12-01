@@ -11,7 +11,7 @@ Thanks for your interest. Issues and pull requests are welcome.
 ## Build
 
 Requirements: Apple silicon, macOS 27, Xcode 27.2 (Swift 6.2). [SimSlim](https://github.com/MobAI-App/simslim)
-0.15.0 is needed only for the real-simulator tests and a local install.
+0.15.x is needed only for the real-simulator tests and a local install.
 
 ```sh
 swift build
@@ -38,6 +38,11 @@ There are three tiers:
 
 `swift test` runs tiers 1 and 2. Neither touches a real simulator, the real state folder or the real
 config file: the process tests point `SIMFLOCK_HOME` and `SIMFLOCK_CONFIG` at files of their own.
+
+Those test-only variables (`SIMFLOCK_HOME`, `SIMFLOCK_CONFIG`, `SIMFLOCK_SIMCTL`, `SIMFLOCK_SIMSLIM`,
+`SIMFLOCK_SKILL`, `SIMFLOCK_TIMING` and the memory ones, listed in
+`SystemEnvironment.testVariables`) work only in debug builds. A release build ignores them, because
+`setup --sandbox` lets agents run simflock outside their sandbox.
 
 Tier 3 creates, prepares, claims and releases real simulators, including races, killed prepares, a
 memory budget and the error paths, in scratch repositories made by `Scripts/sample-repos.sh`. It

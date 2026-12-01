@@ -48,6 +48,15 @@ struct SimulatorTool: Sendable {
         return result
     }
 
+    /// One call within `seconds`; past it, `id`, naming the call.
+    func timed(_ arguments: [String], _ seconds: Double, _ id: ErrorID) throws(SimflockError) -> ProcessResult {
+        try run(arguments, timeout: seconds) {
+            SimflockError(
+                id, message: "\(display(arguments)) took more than \(String(format: "%g", seconds)) s; the simulator may be wedged."
+            )
+        }
+    }
+
     /// A failed call as an error with the given identifier, naming the command and its stderr.
     func failure(_ id: ErrorID, _ arguments: [String], _ result: ProcessResult, what: String? = nil) -> SimflockError {
         var detail = result.signaled ? "killed by signal \(result.status)" : "exit \(result.status)"

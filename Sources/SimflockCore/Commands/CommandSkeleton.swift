@@ -3,7 +3,7 @@ import Foundation
 /// The steps every locking command takes: lock, read, list both device sets, reconcile, the
 /// command's change, atomic write, append events, unlock, then the slow work reconcile decided.
 ///
-/// Used by `claim`, `release`, `status`, `hook` on `SessionEnd`, `doctor` and `uninstall`. `setup`,
+/// Used by `claim`, `release`, `status` and `hook` on `SessionEnd`. `setup`,
 /// `--help`, `--version` and `hook` on `PreToolUse` (or anything it ignores) never build one.
 public struct CommandSkeleton: Sendable {
     public struct Context: Sendable {

@@ -4,8 +4,6 @@ import Testing
 
 /// Tier 2: the built `simflock` binary, run as a separate process.
 @Suite struct CommandLineTests {
-    static let stubCommands = ["doctor", "uninstall"]
-
     @Test func badFlagIsUsageOnStderr() throws {
         let result = try SimflockBinary.run(["--no-such-flag"])
         #expect(result.status == 64)
@@ -29,17 +27,6 @@ import Testing
         let result = try SimflockBinary.run(["frobnicate"])
         #expect(result.status == 64)
         #expect(try SimflockBinary.errorObject(result)["error"] as? String == "usage")
-    }
-
-    @Test(arguments: stubCommands)
-    func stubCommandFailsWithInternal(_ command: String) throws {
-        let result = try SimflockBinary.run([command])
-        #expect(result.status == 1)
-        #expect(result.stdout.isEmpty)
-        let object = try SimflockBinary.errorObject(result)
-        #expect(object["error"] as? String == "internal")
-        #expect(object["action"] as? String == "report_bug")
-        #expect(object["message"] as? String == "simflock \(command) is not built yet.")
     }
 
     @Test func versionPrintsTheVersion() throws {

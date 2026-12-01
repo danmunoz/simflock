@@ -23,7 +23,7 @@ extension LockingCommand {
 
 /// The real implementations of everything Core reaches outside itself.
 enum Live {
-    /// This process's development trace, or nil when `SIMFLOCK_TRACE=0`.
+    /// This process's development trace, or nil unless `SIMFLOCK_TRACE=1`.
     static let trace: TraceLog? = TraceLog.from(environment: SystemEnvironment(), clock: SystemClock(), pid: getpid())
 
     static func dependencies() throws -> Dependencies {

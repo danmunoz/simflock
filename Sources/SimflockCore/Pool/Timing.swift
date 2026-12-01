@@ -29,6 +29,14 @@ public struct Timing: Sendable, Equatable {
     /// measured under load, so the same limit as `erase`, the other call that removes a
     /// simulator's data.
     public var deleteTimeout: Double = 20
+    /// The time limit of `simctl create`: about a second measured.
+    public var createTimeout: Double = 120
+    /// The time limit of `simctl boot` and of `simctl bootstatus -b`, each.
+    public var bootTimeout: Double = 300
+    /// The time limit of `simslim on`: 23 to 75 s measured.
+    public var slimTimeout: Double = 300
+    /// The time limit of `simslim verify`.
+    public var verifyTimeout: Double = 60
     /// How long the SessionEnd hook waits for the state lock. Short: the agent may be exiting, and
     /// claim owner's exit and the lease end the claims anyway.
     public var hookLockDeadline: Double = 5
@@ -86,6 +94,10 @@ public struct Timing: Sendable, Equatable {
             case "shutdownTimeout": timing.shutdownTimeout = seconds
             case "eraseTimeout": timing.eraseTimeout = seconds
             case "deleteTimeout": timing.deleteTimeout = seconds
+            case "createTimeout": timing.createTimeout = seconds
+            case "bootTimeout": timing.bootTimeout = seconds
+            case "slimTimeout": timing.slimTimeout = seconds
+            case "verifyTimeout": timing.verifyTimeout = seconds
             case "hookLockDeadline": timing.hookLockDeadline = seconds
             default: throw SimflockError(.setup, message: "\(overrideVariable) has an unknown key \"\(key)\".")
             }

@@ -64,6 +64,7 @@ final class SimWorld: Sendable {
         if arguments.first == "--set" {
             return ProcessResult(stdout: Pool.listingJSON([]))
         }
+        if isSimSlim, arguments == ["--version"] { return ProcessResult(stdout: Data("simslim 0.15.0\n".utf8)) }
         let tool = isSimSlim ? "simslim" : "simctl"
         let step = arguments.first == "list" ? "list \(arguments.last ?? "")" : (arguments.first ?? "")
         let call = "\(tool) \(step)"

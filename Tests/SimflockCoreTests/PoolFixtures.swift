@@ -42,7 +42,7 @@ enum Pool {
         _ number: Int, id: String? = nil, owner: ProcessEntry = agent, leaseEnd: Date = now.addingTimeInterval(3600)
     ) -> ClaimRecord {
         ClaimRecord(
-            id: id ?? String(format: "c-%04x", number),
+            id: id ?? String(format: "c-%08x", number),
             key: ClaimKey(checkout: "/Users/tester/Repos/app", set: "base", identity: "s1/main"),
             udid: udid(number), owner: ProcessRef(owner), leaseEnd: leaseEnd
         )

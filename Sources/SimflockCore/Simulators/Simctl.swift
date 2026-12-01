@@ -20,20 +20,28 @@ public struct Simctl: Sendable {
     let listingTimeout: Double
     let callTimeouts: CallTimeouts
 
-    /// Time limits of the calls a reset, an erase and a shutdown make. A call past its limit is
-    /// ended like a listing (SIGTERM to `simctl` only, SIGKILL 1 s later) and is a failed step,
-    /// so a wedged simulator cannot hang a `release` or a `claim`.
+    /// Time limits of every call but the listings, SimSlim's included. A call past its limit is
+    /// ended like a listing (SIGTERM, SIGKILL 1 s later) and is a failed step, so a wedged
+    /// simulator cannot hang a `release`, or hold a prepare slot.
     public struct CallTimeouts: Sendable, Equatable {
         public var reset: Double
         public var shutdown: Double
         public var erase: Double
         public var delete: Double
+        public var create: Double
+        public var boot: Double
+        public var slim: Double
+        public var verify: Double
 
         public init(_ timing: Timing = .standard) {
             reset = timing.resetCallTimeout
             shutdown = timing.shutdownTimeout
             erase = timing.eraseTimeout
             delete = timing.deleteTimeout
+            create = timing.createTimeout
+            boot = timing.bootTimeout
+            slim = timing.slimTimeout
+            verify = timing.verifyTimeout
         }
     }
 
@@ -135,7 +143,7 @@ public struct Simctl: Sendable {
     /// runtime simctl does not know is `setup`; any other failure is `prepare_failed`.
     public func create(name: String, deviceType: String, runtime: String) throws(SimflockError) -> String {
         let arguments = ["create", name, deviceType, runtime]
-        let result = try tool.run(arguments)
+        let result = try timed(arguments, callTimeouts.create)
         guard result.succeeded else {
             let stderr = result.stderrText
             if stderr.contains("Invalid runtime") || stderr.contains("Invalid device type") {
@@ -157,7 +165,7 @@ public struct Simctl: Sendable {
     /// for it.
     public func boot(_ udid: String) throws(SimflockError) -> BootOutcome {
         let arguments = ["boot", udid]
-        let result = try tool.run(arguments)
+        let result = try timed(arguments, callTimeouts.boot)
         if result.succeeded { return .booted }
         let stderr = result.stderrText
         if stderr.contains("current state: Booted") || stderr.contains("current state: Booting") { return .alreadyBooted }
@@ -168,7 +176,7 @@ public struct Simctl: Sendable {
     /// `-b`, bootstatus on a shut-down simulator waits for someone else to boot it.
     public func bootstatus(_ udid: String) throws(SimflockError) {
         let arguments = ["bootstatus", udid, "-b"]
-        let result = try tool.run(arguments)
+        let result = try timed(arguments, callTimeouts.boot)
         guard result.succeeded else { throw tool.failure(.internal, arguments, result) }
     }
 
@@ -206,12 +214,7 @@ public struct Simctl: Sendable {
     /// One call within `seconds`; past it, `internal` naming the call (a failed step to every
     /// caller: `prepare_failed` in a claim, a logged failure in a release).
     private func timed(_ arguments: [String], _ seconds: Double) throws(SimflockError) -> ProcessResult {
-        try tool.run(arguments, timeout: seconds) {
-            SimflockError(
-                .internal,
-                message: "\(tool.display(arguments)) took more than \(String(format: "%g", seconds)) s; the simulator may be wedged."
-            )
-        }
+        try tool.timed(arguments, seconds, .internal)
     }
 
     /// simctl's "Invalid device: <udid>" (exit 148).

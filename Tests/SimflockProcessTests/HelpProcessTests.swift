@@ -7,7 +7,7 @@ import Testing
 @Suite struct HelpProcessTests {
     /// Every command's `--help` and the root's, byte for byte at 100 columns. To re-record after
     /// changing a help text: `SIMFLOCK_RECORD_HELP=1 swift test --filter helpMatchesItsSnapshot`.
-    @Test(arguments: ["simflock", "claim", "release", "status", "doctor", "setup", "init", "hook", "uninstall"])
+    @Test(arguments: ["simflock", "claim", "release", "status", "setup", "init", "hook"])
     func helpMatchesItsSnapshot(_ command: String) throws {
         let arguments = command == "simflock" ? ["--help"] : [command, "--help"]
         let result = try SimflockBinary.run(arguments, extra: ["COLUMNS": "100"])

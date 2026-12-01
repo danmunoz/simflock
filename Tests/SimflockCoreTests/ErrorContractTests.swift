@@ -74,13 +74,6 @@ func parseErrorLine(_ line: String) throws -> [String: Any] {
         #expect(holders.first?["claimId"] as? String == "c-00007f2a")
     }
 
-    @Test func notBuiltYetIsInternal() {
-        let error = SimflockError.notBuiltYet(command: "claim")
-        #expect(error.id == .internal)
-        #expect(error.exitCode == 1)
-        #expect(error.message == "simflock claim is not built yet.")
-    }
-
     @Test func errorsSimflockDidNotChooseBecomeInternal() {
         struct Unexpected: Error {}
         #expect(Output.simflockError(for: Unexpected()).id == .internal)

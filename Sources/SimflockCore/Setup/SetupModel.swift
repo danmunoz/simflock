@@ -209,10 +209,10 @@ public enum SkillFolder {
 
     /// Why the folder cannot be linked; nil when it holds a `SKILL.md`.
     public static func problem(_ folder: URL?) -> String? {
-        guard let folder else { return "no skill folder is known; set SIMFLOCK_SKILL to the skills/simflock folder" }
+        guard let folder else { return "no skill folder is known; install simflock again (Scripts/install-local.sh)" }
         let skill = folder.appending(path: "SKILL.md").path(percentEncoded: false)
         guard FileManager.default.fileExists(atPath: skill) else {
-            return "\(folder.path(percentEncoded: false)) has no SKILL.md; set SIMFLOCK_SKILL to the skills/simflock folder"
+            return "\(folder.path(percentEncoded: false)) has no SKILL.md; install simflock again (Scripts/install-local.sh)"
         }
         return nil
     }

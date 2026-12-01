@@ -1,6 +1,6 @@
 import Foundation
 
-/// The checks `doctor` reports: what would stop a `claim` in this folder before it reaches the
+/// The checks for a future `doctor` command: what would stop a `claim` in this folder before it reaches the
 /// pool. Takes no lock, reads no state and changes nothing; lists device types and runtimes once.
 ///
 /// Not here: the pool's own checks (which need the state) and each `setup` item's state per

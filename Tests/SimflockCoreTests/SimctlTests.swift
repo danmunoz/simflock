@@ -213,7 +213,17 @@ import Testing
             "simctl", "create", "simflock base 2", "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro",
             "com.apple.CoreSimulator.SimRuntime.iOS-27-2",
         ])
-        #expect(runner.requests.first?.timeout == nil)
+        #expect(runner.requests.first?.timeout == 120)
+    }
+
+    /// A hung create, boot or bootstatus must not hold its prepare slot forever: past its limit it
+    /// is `internal`, which a prepare reports as `prepare_failed`.
+    @Test func createAndBootPastTheirLimitsFail() {
+        let (simctl, runner) = make { _ in ProcessResult(status: SIGTERM, signaled: true, timedOut: true) }
+        #expect(throws: Thrown(.internal)) { try catchID { try simctl.create(name: "n", deviceType: "t", runtime: "r") } }
+        #expect(throws: Thrown(.internal)) { try catchID { try simctl.boot(Self.udid) } }
+        #expect(throws: Thrown(.internal)) { try catchID { try simctl.bootstatus(Self.udid) } }
+        #expect(runner.requests.map(\.timeout) == [120, 300, 300])
     }
 
     @Test func createWithAnUnknownRuntimeIsSetupAndOtherFailuresArePrepareFailed() {

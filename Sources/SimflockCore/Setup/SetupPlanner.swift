@@ -82,7 +82,7 @@ public struct SetupPlanner: Sendable {
         let url = path(item)
         switch (item.kind, item.harness) {
         case (.config, _), (_, nil):
-            return try edit(url) { (config) throws(SetupEdits.Malformed) in
+            return try Self.edit(url) { (config) throws(SetupEdits.Malformed) in
                 try SetupEdits.configState(config) { self.names($0, device) }
             }
         case (.skill, _):
@@ -96,9 +96,9 @@ public struct SetupPlanner: Sendable {
             }
         case let (.hooks, harness?):
             let events = harness == .claude ? SetupEdits.claudeEvents : SetupEdits.codexEvents
-            return try edit(url) { (settings) throws(SetupEdits.Malformed) in try SetupEdits.hookState(settings, events) }
+            return try Self.edit(url) { (settings) throws(SetupEdits.Malformed) in try SetupEdits.hookState(settings, events) }
         case (.sandbox, .claude?):
-            return try edit(url) { (settings) throws(SetupEdits.Malformed) in
+            return try Self.edit(url) { (settings) throws(SetupEdits.Malformed) in
                 try SetupEdits.sandboxState(settings, patterns: sandboxPatterns)
             }
         case (.sandbox, .codex?):
@@ -111,22 +111,22 @@ public struct SetupPlanner: Sendable {
         text == device.identifier || text == device.name
     }
 
-    private func edit<T>(_ url: URL, _ body: (JSONValue) throws(SetupEdits.Malformed) -> T) throws(SimflockError) -> T {
+    static func edit<T>(_ url: URL, _ body: (JSONValue) throws(SetupEdits.Malformed) -> T) throws(SimflockError) -> T {
         let text = try SetupFiles.read(url)
         let value: JSONValue
         do {
             value = try text.map { (text) throws(OrderedJSON.ParseError) in try OrderedJSON.parse(text) } ?? .object([])
         } catch {
-            throw malformed(url, "it is not valid JSON (at byte \(error.offset): \(error.reason))")
+            throw Self.malformed(url, "it is not valid JSON (at byte \(error.offset): \(error.reason))")
         }
         do {
             return try body(value)
         } catch {
-            throw malformed(url, error.reason)
+            throw Self.malformed(url, error.reason)
         }
     }
 
-    private func malformed(_ url: URL, _ reason: String) -> SimflockError {
+    static func malformed(_ url: URL, _ reason: String) -> SimflockError {
         SimflockError(
             .setup,
             message: "simflock setup cannot edit \(url.path(percentEncoded: false)): \(reason). It changed nothing; "
@@ -169,14 +169,14 @@ public struct SetupPlanner: Sendable {
                 after = edited.text
                 plan.setLines(edited.lines, for: items[0])
             } else {
-                var value = try edit(url) { $0 }
+                var value = try Self.edit(url) { $0 }
                 for item in items {
                     do {
                         let edited = try change(item, value, device, replace)
                         value = edited.content
                         plan.setLines(edited.lines, for: item)
                     } catch {
-                        throw malformed(url, error.reason)
+                        throw Self.malformed(url, error.reason)
                     }
                 }
                 after = OrderedJSON.pretty(value, indent: before.map(OrderedJSON.indent) ?? "  ")

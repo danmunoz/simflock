@@ -232,4 +232,54 @@ import Testing
         #expect(pre.first?["matcher"] as? String == "Edit")
         #expect(pre.contains { $0["matcher"] as? String == "Bash" })
     }
+    @Test func removeUndoesSetupKeepsOtherContentAndIsIdempotent() throws {
+        let world = try World()
+        let settings = "{\n    \"model\": \"opus\",\n    \"sandbox\": {\n        \"excludedCommands\": [\n            \"git *\"\n        ]\n    }\n}\n"
+        let rules = "# mine\nprefix_rule(pattern=[\"git\"], decision=\"allow\")\n"
+        try world.write(settings, to: ".claude/settings.json")
+        try world.write(rules, to: ".codex/rules/default.rules")
+        try world.make(".codex")
+        _ = try Self.summary(world.run(["--recommended"]))
+        #expect(try world.text(".claude/settings.json").contains("simflock"))
+        #expect(try world.text(".codex/hooks.json").contains("simflock"))
+        let config = try world.text(".config/simflock/config.json")
+
+        let dry = try Self.summary(world.run(["--remove", "--dry-run"]))
+        #expect(dry.results() == ["would_remove"])
+        #expect(try world.text(".claude/settings.json").contains("simflock"))
+
+        let removed = try Self.summary(world.run(["--remove"]))
+        #expect(removed.results() == ["removed"])
+        #expect(removed.items.count == 6)
+        #expect(try world.text(".claude/settings.json").contains("simflock") == false)
+        #expect(try world.text(".claude/settings.json").contains("\n    \"model\": \"opus\""))
+        #expect(try world.text(".claude/settings.json").contains("git *"))
+        #expect(try world.text(".codex/hooks.json").contains("simflock") == false)
+        #expect(try world.text(".codex/rules/default.rules") == rules)
+        #expect(try world.text(".claude/settings.json.bak").contains("simflock hook"))
+        let snapshot = world.snapshot()
+        #expect(snapshot[".claude/skills/simflock"] == nil)
+        #expect(snapshot[".agents/skills/simflock"] == nil)
+        #expect(try world.text(".config/simflock/config.json") == config)
+        let object = try #require(try JSONSerialization.jsonObject(with: world.run(["--remove", "--dry-run"]).stdout) as? [String: Any])
+        #expect((object["kept"] as? [String])?.count == 2)
+
+        let again = try Self.summary(world.run(["--remove"]))
+        #expect(again.results() == ["unchanged"])
+        #expect(again.next.isEmpty)
+        #expect(world.snapshot() == snapshot)
+    }
+
+    @Test func removeLeavesARealSkillFolderAndRefusesOverwrite() throws {
+        let world = try World()
+        try world.make(".claude/skills/simflock")
+        let summary = try Self.summary(world.run(["--remove", "--skill", "--harness", "claude"]))
+        #expect(summary.item("skill", "claude")?.result == "left")
+        #expect(summary.item("skill", "claude")?.found?.isEmpty == false)
+        #expect(FileManager.default.fileExists(atPath: world.url(".claude/skills/simflock").path(percentEncoded: false)))
+
+        let result = try world.run(["--remove", "--overwrite"])
+        #expect(result.status == 64)
+        #expect(try SimflockBinary.errorObject(result)["error"] as? String == "usage")
+    }
 }

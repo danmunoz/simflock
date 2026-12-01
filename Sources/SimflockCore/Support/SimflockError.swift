@@ -98,9 +98,4 @@ public struct SimflockError: Error, Sendable, Equatable {
     public static func == (lhs: SimflockError, rhs: SimflockError) -> Bool {
         lhs.json == rhs.json
     }
-
-    /// The failure of a command that is not implemented yet.
-    public static func notBuiltYet(command: String) -> SimflockError {
-        SimflockError(.internal, message: "simflock \(command) is not built yet.")
-    }
 }

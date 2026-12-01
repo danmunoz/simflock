@@ -18,6 +18,9 @@ public enum VerifyOutcome: Sendable, Equatable {
 public struct SimSlim: Sendable {
     /// Replaces the bundled SimSlim, for local builds and tests.
     public static let overrideVariable = "SIMFLOCK_SIMSLIM"
+    /// The SimSlim minor version simflock is tested with: profiles and output change between
+    /// minor versions, so `on` refuses any other.
+    public static let testedVersion = "0.15"
     /// Where the formula installs SimSlim, relative to simflock's own binary.
     public static let bundledRelativePath = "../libexec/simslim"
 
@@ -63,7 +66,7 @@ public struct SimSlim: Sendable {
             throw SimflockError(
                 .setup,
                 message: "SimSlim is missing: simflock expects it at \(bundled.path(percentEncoded: false)). "
-                    + "Reinstall simflock (brew reinstall simflock), or set \(overrideVariable) for a local build."
+                    + "Install simflock again (Scripts/install-local.sh), which links SimSlim there."
             )
         }
         return bundled
@@ -90,14 +93,15 @@ public struct SimSlim: Sendable {
     }
 
     /// `simslim on <udid> --profile <file>`, without `--preserve-boot-state`: writes the overrides
-    /// while the simulator is off, then boots it slim, leaving it booted. A failure is
-    /// `prepare_failed`. A run ended by a signal (it has no time limit, so someone else stopped
-    /// it) is `preparing` instead: the simulator is left untouched or slim, and the same `claim`
-    /// again continues the prepare.
+    /// while the simulator is off, then boots it slim, leaving it booted. A failure, or a run past
+    /// `callTimeouts.slim`, is `prepare_failed`. A run ended by someone else's signal is
+    /// `preparing` instead: the simulator is left untouched or slim, and the same `claim` again
+    /// continues the prepare.
     public func on(udid: String, profile: URL) throws(SimflockError) {
         let tool = try located.get()
+        try checkVersion(tool)
         let arguments = Self.onArguments(udid: udid, profile: profile)
-        let result = try tool.run(arguments)
+        let result = try tool.timed(arguments, simctl.callTimeouts.slim, .prepareFailed)
         if result.signaled {
             throw SimflockError(
                 .preparing,
@@ -108,13 +112,33 @@ public struct SimSlim: Sendable {
         guard result.succeeded else { throw tool.failure(.prepareFailed, arguments, result, what: "Slimming \(udid)") }
     }
 
+    /// `simslim --version` is `testedVersion` or one of its patch versions, else `setup`: a
+    /// SimSlim upgraded after the install must not slim with profiles it reads differently.
+    func checkVersion(_ tool: SimulatorTool) throws(SimflockError) {
+        let result = try tool.timed(["--version"], simctl.callTimeouts.verify, .setup)
+        let found = Self.version(in: result.stdoutText)
+        guard let found, found == Self.testedVersion || found.hasPrefix(Self.testedVersion + ".") else {
+            throw SimflockError(
+                .setup,
+                message: "simflock is tested with SimSlim \(Self.testedVersion).x, and \(tool.executable.path(percentEncoded: false)) "
+                    + "is \(found ?? "of an unknown version"). Install SimSlim \(Self.testedVersion).x, then run "
+                    + "Scripts/install-local.sh again."
+            )
+        }
+    }
+
+    /// The first word of `--version`'s output that starts with a digit.
+    static func version(in text: String) -> String? {
+        text.split(whereSeparator: \.isWhitespace).first { $0.first?.isNumber == true }.map(String.init)
+    }
+
     /// Runs `simslim verify --json`. Only a booted, slim simulator matches. Any other result is
     /// read with the simulator's state from `simctl list`, since `verify` exits 1 for drift and
     /// for a simulator that is not booted alike. The listing runs only then: under load it takes
-    /// up to 12 s.
+    /// up to 12 s. A run past `callTimeouts.verify` is `prepare_failed`.
     public func verify(udid: String, profile: URL) throws(SimflockError) -> VerifyOutcome {
         let tool = try located.get()
-        let result = try tool.run(Self.verifyArguments(udid: udid, profile: profile))
+        let result = try tool.timed(Self.verifyArguments(udid: udid, profile: profile), simctl.callTimeouts.verify, .prepareFailed)
         let outcome = Self.readVerify(result)
         if outcome == .matches { return .matches }
         guard let listed = try simctl.listDevices().simulator(udid: udid) else {

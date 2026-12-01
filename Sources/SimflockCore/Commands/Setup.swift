@@ -12,10 +12,12 @@ public enum SetupCommand {
         public var defaultDevice: String?
         public var overwrite = false
         public var dryRun = false
+        public var remove = false
 
         public init(
             recommended: Bool = false, skill: Bool = false, hooks: Bool = false, sandbox: Bool = false,
-            harnesses: [Harness] = [], defaultDevice: String? = nil, overwrite: Bool = false, dryRun: Bool = false
+            harnesses: [Harness] = [], defaultDevice: String? = nil, overwrite: Bool = false, dryRun: Bool = false,
+            remove: Bool = false
         ) {
             self.recommended = recommended
             self.skill = skill
@@ -25,6 +27,7 @@ public enum SetupCommand {
             self.defaultDevice = defaultDevice
             self.overwrite = overwrite
             self.dryRun = dryRun
+            self.remove = remove
         }
 
         /// Any item flag makes `setup` headless, even in a terminal.
@@ -59,6 +62,32 @@ public enum SetupCommand {
         if request.recommended || request.sandbox { kinds.append(.sandbox) }
         let agentItems = harnesses.flatMap { harness in kinds.map { SetupItemID($0, harness) } }
         return (request.recommended ? [.config] : []) + agentItems
+    }
+
+    /// The items `--remove` undoes: the skill, hooks and sandbox rule the flags name (all three
+    /// with none, or with `--recommended`) of each agent `--harness` names (every agent with none,
+    /// found or not: a file that is not there is unchanged). Never the config file.
+    public static func removalItems(_ request: Request) throws(SimflockError) -> [SetupItemID] {
+        if request.overwrite || request.defaultDevice != nil {
+            throw SimflockError(
+                .usage, message: "--remove does not take --overwrite or --default-device: it only removes.", next: "simflock setup --help"
+            )
+        }
+        var kinds: [SetupItemID.Kind] = []
+        if request.skill { kinds.append(.skill) }
+        if request.hooks { kinds.append(.hooks) }
+        if request.sandbox { kinds.append(.sandbox) }
+        if request.recommended || kinds.isEmpty { kinds = [.skill, .hooks, .sandbox] }
+        let harnesses = request.harnesses.isEmpty ? Harness.allCases : Array(Set(request.harnesses)).sorted()
+        return harnesses.flatMap { harness in kinds.map { SetupItemID($0, harness) } }
+    }
+
+    /// `--remove`: plans the removal, and writes unless `--dry-run` or `confirm` says no.
+    public static func remove(
+        _ request: Request, remover: SetupRemover, confirm: (SetupRemoval) -> Bool = { _ in true }
+    ) throws(SimflockError) -> SetupRemoval {
+        let plan = try remover.plan(try removalItems(request))
+        return request.dryRun || !confirm(plan) ? plan : try remover.apply(plan)
     }
 
     /// Headless: plans the items the flags name, and writes unless `--dry-run`. A different item

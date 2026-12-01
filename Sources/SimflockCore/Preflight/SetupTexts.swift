@@ -1,7 +1,7 @@
 import Foundation
 
 /// The single source of the sandbox, hook and Device Hub texts printed by the `sandboxed` error,
-/// `setup --help` and `doctor`, and of the entries `setup` writes.
+/// `setup --help`, and of the entries `setup` writes.
 public enum SetupTexts {
     /// The command each hook entry runs. Exactly this (or its absolute path): extra arguments are `usage`.
     public static let hookCommand = "simflock hook"

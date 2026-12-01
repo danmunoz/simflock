@@ -8,12 +8,13 @@ import Foundation
 /// It is written without the state lock, one `O_APPEND` write per line, and never fails a
 /// command: a line that cannot be written is dropped. It never creates the state folder. It
 /// rotates at `rotateAtBytes` to `trace.1.jsonl`; two processes rotating at once can lose the
-/// older file, which a development log can afford. `SIMFLOCK_TRACE=0` turns it off.
+/// older file, which a development log can afford. Off unless `SIMFLOCK_TRACE=1`: its lines hold
+/// arguments, folders and process names.
 public struct TraceLog: Sendable {
     public static let fileName = "trace.jsonl"
     public static let rotatedFileName = "trace.1.jsonl"
     public static let defaultRotateAtBytes = 5 * 1024 * 1024
-    /// `0` turns the trace off.
+    /// `1` turns the trace on.
     public static let switchVariable = "SIMFLOCK_TRACE"
     /// A state lock gets a `lock` line only when its wait or its hold took at least this long:
     /// a claim takes many brief ones for its busy marks.
@@ -37,9 +38,9 @@ public struct TraceLog: Sendable {
         self.pid = pid
     }
 
-    /// The trace for this environment's state folder, or nil when `SIMFLOCK_TRACE` is `0`.
+    /// The trace for this environment's state folder, or nil unless `SIMFLOCK_TRACE` is `1`.
     public static func from(environment: some Environment, clock: any Clock, pid: Int32) -> TraceLog? {
-        if environment.value(switchVariable) == "0" { return nil }
+        guard environment.value(switchVariable) == "1" else { return nil }
         return TraceLog(folder: Paths(environment: environment).stateFolder, clock: clock, pid: pid)
     }
 

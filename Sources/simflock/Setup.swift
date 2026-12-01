@@ -41,14 +41,21 @@ struct SetupCommand: ParsableCommand {
     @Flag(help: "Do not ask for the last confirmation in a terminal.")
     var yes = false
 
+    @Flag(help: "Undo what setup wrote: the skill links, hooks, sandbox rules (all, or the ones named); the config file stays.")
+    var remove = false
+
     var request: SimflockCore.SetupCommand.Request {
         .init(
             recommended: recommended, skill: skill, hooks: hooks, sandbox: sandbox, harnesses: harness,
-            defaultDevice: defaultDevice, overwrite: overwrite, dryRun: dryRun
+            defaultDevice: defaultDevice, overwrite: overwrite, dryRun: dryRun, remove: remove
         )
     }
 
     func run() throws {
+        if remove {
+            try runRemove()
+            return
+        }
         let planner = try SetupPlanner(try Live.dependencies())
         if request.hasItemFlag || !Terminal.isInteractive {
             let plan = try SimflockCore.SetupCommand.headless(request, planner: planner)
@@ -56,6 +63,18 @@ struct SetupCommand: ParsableCommand {
             return
         }
         try SetupChecklistSession(planner: planner, request: request, yes: yes).run()
+    }
+
+    /// Never a prompt unless a terminal and no item flag: removing is what the flag asked for.
+    func runRemove() throws {
+        let remover = SetupRemover(try Live.dependencies())
+        let asks = Terminal.isInteractive && !request.hasItemFlag && !yes && !dryRun
+        let removal = try SimflockCore.SetupCommand.remove(request, remover: remover) { plan in
+            guard asks else { return true }
+            Output.writeStdout("\n" + plan.changes.joined(separator: "\n") + "\n\n")
+            return SetupChecklistSession.ask("Remove these?")
+        }
+        Output.writeStdout(removal.json().compact + "\n")
     }
 }
 

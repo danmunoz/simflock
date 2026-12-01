@@ -180,13 +180,14 @@ import Testing
 
     @Test func eraseOnAClaimMadeWithoutItIsUsageNamingTheRelease() throws {
         let bench = try dirty(.booted)
-        _ = try bench.claim(ClaimArguments(name: "ui"))
+        let made = try bench.claim(ClaimArguments(name: "ui"))
         do {
             _ = try bench.claim(ClaimArguments(name: "ui", erase: true))
             Issue.record("expected usage")
         } catch let error as SimflockError {
             #expect(error.id == .usage)
-            #expect(error.next == "simflock release base --name ui")
+            #expect(error.next == "simflock release --claim \(made.claimID)")
+            #expect(error.next == made.release)
             #expect(error.message.contains("simflock claim base --name ui --erase"))
         }
         #expect(bench.sims.calls("simctl erase").isEmpty)

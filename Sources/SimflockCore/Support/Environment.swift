@@ -8,10 +8,32 @@ public protocol Environment: Sendable {
 }
 
 public struct SystemEnvironment: Environment {
-    public init() {}
+    /// Whether the test-only variables below are read. Only debug builds read them.
+    public let readsTestVariables: Bool
+
+    public init(readsTestVariables: Bool = SystemEnvironment.isDebugBuild) {
+        self.readsTestVariables = readsTestVariables
+    }
+
+    #if DEBUG
+    public static let isDebugBuild = true
+    #else
+    public static let isDebugBuild = false
+    #endif
+
+    /// The variables tests use to replace the tools simflock runs, the skill it links, where it
+    /// keeps its files and its limits. A release build ignores them: `setup --sandbox` lets agents
+    /// run simflock outside their sandbox, so a variable naming a program to run would let anything
+    /// out with it.
+    public static let testVariables: Set<String> = [
+        Simctl.overrideVariable, SimSlim.overrideVariable, SkillFolder.overrideVariable,
+        Paths.homeVariable, Paths.configVariable, Timing.overrideVariable,
+        SystemMemory.overrideVariable, SystemMemoryPressure.overrideVariable, AgentDetection.applicationsVariable,
+    ]
 
     public func value(_ name: String) -> String? {
-        ProcessInfo.processInfo.environment[name]
+        if !readsTestVariables, Self.testVariables.contains(name) { return nil }
+        return ProcessInfo.processInfo.environment[name]
     }
 
     /// `$HOME` when it is an absolute path, as Node-based agents read it (`os.homedir()`), so

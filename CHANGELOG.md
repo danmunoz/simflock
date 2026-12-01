@@ -16,8 +16,19 @@ First public version, in development (0.1.0-dev).
 - Pool limits: a simulator count with eviction of the least recently used free simulator, a soft
   memory budget, a hard ceiling, a memory-pressure gate and at most two prepares at once.
 - `setup`: the config file, and per agent (Claude Code, Codex) the skill link, hooks and sandbox
-  rule.
+  rule. `setup --remove` takes out what it wrote. A settings file that is a symbolic link stays one.
 - `init`: a project's `.simflock.json` (device, runtime, default set, name), with worktree support.
 - `hook`: Claude Code `PreToolUse` and `SessionEnd`, and Codex `SessionEnd`.
 - The agent skill in `skills/simflock/SKILL.md`.
-- `Scripts/install-local.sh` for installing from source.
+- `Scripts/install-local.sh` for installing from source. It copies the skill, and `--remove` runs
+  `setup --remove` first.
+- Time limits on `simctl create`, `boot`, `bootstatus` and SimSlim's `on` and `verify`, so a hung
+  call cannot hold a prepare slot.
+- A SimSlim version check before each `simslim on`: only 0.15.x is used.
+- `SIMFLOCK_TRACE=1` writes a development trace, `trace.jsonl`, in the state folder. Off by default.
+
+### Security
+
+- Release builds ignore the test-only environment variables (`SIMFLOCK_SIMCTL`, `SIMFLOCK_SIMSLIM`,
+  `SIMFLOCK_SKILL`, `SIMFLOCK_HOME`, `SIMFLOCK_CONFIG` and the timing and memory ones), so an agent
+  cannot make the sandbox-exempt binary run a program of its choosing.

@@ -33,7 +33,7 @@ Keep Simulators Running"); otherwise quitting it shuts down every agent's simula
 - Once per project, only if the defaults do not fit: `simflock init` writes .simflock.json (device,
 runtime, default set); add project routing to AGENTS.md, and show the owner before committing.
 
-USAGE: simflock setup [--recommended] [--skill] [--hooks] [--sandbox] [--harness <harness> ...] [--default-device <default-device>] [--overwrite] [--dry-run] [--yes]
+USAGE: simflock setup [--recommended] [--skill] [--hooks] [--sandbox] [--harness <harness> ...] [--default-device <default-device>] [--overwrite] [--dry-run] [--yes] [--remove]
 
 OPTIONS:
   --recommended           The config file, and the skill, hooks and sandbox rule for every agent
@@ -48,5 +48,7 @@ OPTIONS:
   --overwrite             Replace an item that is set up differently.
   --dry-run               Report what it would write and change nothing.
   --yes                   Do not ask for the last confirmation in a terminal.
+  --remove                Undo what setup wrote: the skill links, hooks, sandbox rules (all, or the
+                          ones named); the config file stays.
   --version               Show the version.
   -h, --help              Show help information.

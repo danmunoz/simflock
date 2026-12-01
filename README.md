@@ -12,14 +12,15 @@ other's simulator or running the Mac out of memory. Simulators are slimmed with
 [SimSlim](https://github.com/MobAI-App/simslim) before their first boot.
 
 > **Status: in development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init` and `hook`
-> work end to end. `doctor` and `uninstall` are not built yet. There is no Homebrew formula yet:
-> install from source.
+> work end to end. There is no `doctor` or `uninstall` command yet, and no Homebrew formula: install
+> from source.
 
 ## Requirements
 
 - A Mac with Apple silicon, running macOS 27 or later
 - Xcode 27.2 (Swift 6.2)
-- [SimSlim](https://github.com/MobAI-App/simslim) 0.15.0 on the `PATH`
+- [SimSlim](https://github.com/MobAI-App/simslim) 0.15.x on the `PATH` (simflock refuses to slim
+  with another minor version)
 - Claude Code or Codex, for the agent integration (optional: simflock also works by hand)
 
 ## Install
@@ -31,8 +32,11 @@ Scripts/install-local.sh
 ```
 
 The script builds a release binary and installs it at `~/.local/bin/simflock`, with SimSlim and
-the agent skill beside it. Make sure `~/.local/bin` is on your `PATH`. Run the script again after
-pulling changes; `Scripts/install-local.sh --remove` takes the install out.
+a copy of the agent skill beside it. Make sure `~/.local/bin` is on your `PATH`. Run the script
+again after pulling changes: until then agents keep the version you installed.
+
+`Scripts/install-local.sh --remove` takes the install out. It first runs `simflock setup --remove`,
+so no hook is left calling a missing binary. `config.json` and the state folder stay.
 
 Then set up your agents:
 
@@ -52,7 +56,8 @@ simflock setup --recommended             # or `simflock setup` for an interactiv
 
 It keeps every other setting and copies each file it changes to `<file>.bak` first. Pick items with
 `--skill`, `--hooks`, `--sandbox` and `--harness claude|codex`. `simflock setup --help` prints the
-same entries if you prefer to add them by hand.
+same entries if you prefer to add them by hand. `simflock setup --remove` takes out what `setup`
+wrote, with the same item flags and `--dry-run`.
 
 If you use Device Hub, turn off **Settings › Stop simulators on quit**, or quit it with Option held.
 Otherwise quitting it shuts down every agent's simulator.
@@ -71,13 +76,15 @@ simflock release --claim <id>              # the claim's `release` field
   set, or creates and prepares a new one: create, slim, verify. A claim lasts 2 hours, and running
   the same `claim` again renews it.
 - **`release`** resets the simulator and keeps it booted for the next claim, or shuts it down with
-  `--shutdown`.
+  `--shutdown`. The reset stops running apps and restores the status bar, location, appearance,
+  text size and contrast. Installed apps, their data and the keychain stay: claim with `--erase`
+  for a clean simulator.
 - **`status`** shows the pool, the claims and their leases, and memory use against the budget.
   `status --human` prints a table instead of JSON.
 
 Every command prints one JSON object on stdout. A failure is one JSON object on stderr with
-`error`, `action` (`retry`, `tell_owner` or `fix_command`), `message` and, where there is one,
-`next`.
+`error`, `action`, `message` and, where there is one, `next`. The exit code follows the action:
+10 `retry`, 12 `tell_owner`, 64 `fix_command`, 1 `report_bug`.
 
 ### Service sets
 
@@ -86,7 +93,7 @@ Each set is a SimSlim profile: the services the simulator keeps running.
 | Set | For |
 |---|---|
 | `base` (default) | UI flows, UI tests, bug repros; StoreKit, PhotosPicker, universal links, MKMapSnapshotter |
-| `account` | Sign in with Apple, CloudKit, Apple Account flows. One dedicated simulator per project: never shared with another project and never evicted |
+| `account` | Sign in with Apple, CloudKit, Apple Account flows. One dedicated simulator per project, never evicted. The project is the `name` in `.simflock.json`, else the repository's folder name: two repositories with the same folder name share one unless one sets its own `name` |
 | `intelligence` | Spotlight, App Intents and Shortcuts, Siri |
 | `widgets` | Home and Lock Screen widgets, anything that shows the wallpaper |
 
@@ -139,6 +146,11 @@ and name. Write it with `simflock init`: an interactive form in a terminal, or f
 worktree's file by default, which every worktree reads; `--here` writes the checkout's own file
 instead. A claim's own flags override the manifest, which overrides the config.
 
+**State:** `~/Library/Application Support/simflock/` holds `state.json` (the pool and its claims)
+and `events.jsonl` (every change). `SIMFLOCK_TRACE=1` also writes `trace.jsonl` there: every
+command and every `simctl` and SimSlim call with its arguments, folders and timings, rotated at
+5 MB. It is off by default.
+
 ## Commands
 
 | Command | What it does |
@@ -146,16 +158,11 @@ instead. A claim's own flags override the manifest, which overrides the config.
 | `simflock claim [<set>]` | Get a simulator, or the caller's existing claim (and renew its lease) |
 | `simflock release` | Give a claim back: reset and kept warm, or shut down with `--shutdown` |
 | `simflock status [--human]` | The pool, its claims and leases, and memory against the budget |
-| `simflock setup` | Config file, skill link, hooks and sandbox rule per agent |
+| `simflock setup` | Config file, skill link, hooks and sandbox rule per agent; `--remove` takes them out |
 | `simflock init` | Write or update the project's `.simflock.json` |
 | `simflock hook` | Entry point for Claude Code and Codex hooks; not run by hand |
-| `simflock doctor` | Check the Mac, the pool and the setup (not built yet) |
-| `simflock uninstall` | Undo setup and delete simflock's simulators and state (not built yet) |
 
 `simflock help <command>` shows every flag.
-
-Until `uninstall` exists, `Scripts/install-local.sh --remove` removes the binary and prints how to
-undo what `setup` wrote.
 
 ## Contributing
 
