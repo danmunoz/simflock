@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to simflock are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+First public version, in development (0.1.0-dev).
+
+### Added
+
+- `claim`, `release` and `status`: a shared pool of SimSlim-slimmed simulators with leases, four
+  service sets (`base`, `account`, `intelligence`, `widgets`) and a dedicated `account` simulator per
+  project.
+- Pool limits: a simulator count with eviction of the least recently used free simulator, a soft
+  memory budget, a hard ceiling, a memory-pressure gate and at most two prepares at once.
+- `setup`: the config file, and per agent (Claude Code, Codex) the skill link, hooks and sandbox
+  rule.
+- `init`: a project's `.simflock.json` (device, runtime, default set, name), with worktree support.
+- `hook`: Claude Code `PreToolUse` and `SessionEnd`, and Codex `SessionEnd`.
+- The agent skill in `skills/simflock/SKILL.md`.
+- `Scripts/install-local.sh` for installing from source.
