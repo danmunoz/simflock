@@ -71,4 +71,55 @@ import Testing
         #expect(bench.sims.device(device.udid)?.state == .booted)
         #expect(Self.shutdownEvents(bench, device.udid).isEmpty)
     }
+
+    // MARK: The budget, with warm simulators this claim's own reconcile shuts down
+
+    static func config(_ bench: B, budgetGB: Double) throws {
+        try Data(#"{"memoryBudgetGB": \#(budgetGB)}"#.utf8).write(to: URL(filePath: bench.scratch.path("config.json")))
+    }
+
+    /// Field case (2026-12-02 17:18): a warm hand-out beside three simulators past their window
+    /// reported 15.2 GB of a 12 GB budget, though those three were shut down right after.
+    @Test func aWarmHandOutDoesNotCountTheSimulatorsItsReconcileShutsDown() throws {
+        let devices = (1...4).map { B.device($0, .booted) }
+        let bench = B(devices)
+        try Self.config(bench, budgetGB: 12)
+        try bench.write(State(simulators: devices.enumerated().map { offset, device in
+            Self.warmRecord(device, lastUsed: Pool.now.addingTimeInterval(-3000 - Double(offset) * 60))
+        }))
+        let result = try bench.claim()
+        #expect(result.udid == devices[0].udid)
+        #expect(result.overBudget == nil)
+        let claim = try #require(bench.events().last { $0["event"] as? String == "claim" })
+        #expect(claim["overBudget"] as? Bool == false)
+        #expect(devices.dropFirst().allSatisfy { bench.sims.device($0.udid)?.state == .shutdown })
+    }
+
+    /// A boot counts the simulators its reconcile shuts down as gone, so it shuts no warm one
+    /// still inside its window for room, even one used less recently.
+    @Test func aBootShutsDownNoFreshWarmSimulatorForRoomTheReconcileAlreadyFrees() throws {
+        let cold = B.device(1, .shutdown)
+        let stale = SimWorld.Device(udid: Pool.udid(2), name: "simflock intelligence 2", state: .booted, services: .slim)
+        let fresh = SimWorld.Device(udid: Pool.udid(3), name: "simflock intelligence 3", state: .booted, services: .slim)
+        let bench = B([cold, stale, fresh])
+        try Self.config(bench, budgetGB: 9.5)
+        func record(_ device: SimWorld.Device, lastUsed: Double, warmSince: Double) -> SimulatorRecord {
+            SimulatorRecord(
+                udid: device.udid, name: device.name, set: "intelligence", deviceType: device.deviceType,
+                runtime: device.runtime, lastUsed: Pool.now.addingTimeInterval(lastUsed), slimmed: true,
+                warmSince: Pool.now.addingTimeInterval(warmSince)
+            )
+        }
+        try bench.write(State(simulators: [
+            B.record(cold, lastUsed: Pool.now.addingTimeInterval(-6000)),
+            record(stale, lastUsed: -3600, warmSince: -3000),
+            record(fresh, lastUsed: -10800, warmSince: -300),
+        ]))
+        let result = try bench.claim()
+        #expect(result.udid == cold.udid && result.overBudget == nil)
+        #expect(bench.sims.device(stale.udid)?.state == .shutdown)
+        #expect(bench.sims.device(fresh.udid)?.state == .booted)
+        let budgetShutdowns = bench.events().filter { $0["event"] as? String == "shutdown" && $0["reason"] as? String == "budget" }
+        #expect(budgetShutdowns.isEmpty)
+    }
 }

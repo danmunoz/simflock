@@ -5,7 +5,8 @@ extension ClaimPlanner {
     /// simulator whose window ended is free to match, as if reconcile had not marked it: the one
     /// the claim takes keeps running, and the others are marked and shut down as scheduled.
     /// One the claim shuts down for room drops reconcile's shutdown, so
-    /// it is shut down once.
+    /// it is shut down once. The budget counts the ones it does not take as shut down already,
+    /// so they neither make a hand-out `overBudget` nor send a fresher warm one down for room.
     func decide(_ state: inout State, _ events: inout [Event], _ actions: inout [PostUnlockAction]) -> ClaimDecision {
         var lifted: [String: BusyMark] = [:]
         for case let .shutdown(udid, _) in actions {
@@ -16,7 +17,9 @@ extension ClaimPlanner {
             lifted[udid] = busy
             state.simulators[index].busy = nil
         }
-        let decision = decide(&state, &events)
+        var planner = self
+        planner.stopping = Set(lifted.keys)
+        let decision = planner.decide(&state, &events)
         let claimed = Set(state.claims.map(\.udid))
         var dropped: Set<String> = []
         for (udid, busy) in lifted {

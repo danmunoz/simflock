@@ -81,6 +81,9 @@ struct ClaimPlanner {
     let random: () -> UInt32
     /// What this `claim` failed on so far.
     var avoid = ClaimAvoid()
+    /// Warm simulators past their window that this pass shuts down after the unlock, unless it
+    /// takes one (`ClaimWarmWindow`): the budget counts them as shut down.
+    var stopping: Set<String> = []
 
     var key: ClaimKey { request.key }
 
@@ -225,7 +228,7 @@ struct ClaimPlanner {
     }
 
     func check(_ state: State) -> LimitCheck {
-        LimitCheck(state: state, listings: context.listings, limits: limits, pressure: pressure)
+        LimitCheck(state: state, listings: context.listings, limits: limits, pressure: pressure, stopping: stopping)
     }
 
     /// The memory a simulator in `listed` state adds when this claim brings it up.

@@ -128,6 +128,9 @@ struct LimitCheck {
     let limits: PoolLimits
     /// Read before the lock, once per pass; nil lets every claim through the pressure gate.
     var pressure: MemoryPressure? = nil
+    /// Warm simulators past their window that this process shuts down after the unlock, before
+    /// its own slow work (`ClaimWarmWindow`): counted as shut down unless claimed or `busy`.
+    var stopping: Set<String> = []
 
     enum Admission: Equatable {
         /// It fits once these warm simulators (indices into `state.simulators`) are shut down;
@@ -148,7 +151,7 @@ struct LimitCheck {
     func admit(prepare: Bool, addGB: Double, freedGB: Double = 0, keep: Set<Int> = [], keepUp: Set<String> = []) -> Admission {
         let commitment = Budget.commitment(state: state, listings: listings, budgetGB: limits.budgetGB)
         let add = Budget.centi(addGB)
-        let freed = Budget.centi(freedGB)
+        let freed = Budget.centi(freedGB) + stoppingCenti(keep: keep)
         var shutdowns: [Int] = []
         var overBudget: OverBudget?
         if add > 0 {
@@ -181,8 +184,24 @@ struct LimitCheck {
     /// the budget as things stand, or nil.
     func overBudgetNow() -> OverBudget? {
         let commitment = Budget.commitment(state: state, listings: listings, budgetGB: limits.budgetGB)
-        guard Budget.centi(commitment.totalGB) > Budget.centi(limits.budgetGB) else { return nil }
-        return OverBudget(budgetGB: limits.budgetGB, usedGB: commitment.totalGB, others: commitment.use.others)
+        let total = Budget.centi(commitment.totalGB) - stoppingCenti(keep: [])
+        guard total > Budget.centi(limits.budgetGB) else { return nil }
+        return OverBudget(budgetGB: limits.budgetGB, usedGB: Double(total) / 100, others: commitment.use.others)
+    }
+
+    /// What the `stopping` simulators cost, in hundredths of a GB: listed running, not claimed,
+    /// not `busy`, not in `keep`.
+    func stoppingCenti(keep: Set<Int>) -> Int64 {
+        guard !stopping.isEmpty else { return 0 }
+        let listed = Reconcile.index(listings.devices)
+        let claimed = Set(state.claims.map(\.udid))
+        return state.simulators.indices.reduce(Int64(0)) { total, index in
+            let record = state.simulators[index]
+            guard !keep.contains(index), let udid = record.udid, stopping.contains(udid), record.busy == nil,
+                  !claimed.contains(udid), listed[udid]?.state.isRunning == true
+            else { return total }
+            return total + Budget.centi(Budget.cost(of: record.set))
+        }
     }
 
     /// Warm simulators, least recently used first: listed up, no claim, not `busy`.
@@ -192,7 +211,7 @@ struct LimitCheck {
         return state.simulators.indices.filter { index in
             let record = state.simulators[index]
             guard !keep.contains(index), let udid = record.udid, record.busy == nil, !claimed.contains(udid),
-                  !keepUp.contains(udid)
+                  !keepUp.contains(udid), !stopping.contains(udid)
             else { return false }
             return listed[udid]?.state.isUp == true
         }.sorted { left, right in
