@@ -51,6 +51,8 @@ public struct StatusReport: Sendable {
         public var slimmed: Bool
         public var dirty: Bool
         public var lastCheckout: String?
+        /// The user apps (bundle IDs) its last reset found installed (`SimulatorRecord.apps`).
+        public var apps: [String]
         public var claimID: String?
         public var warmMinutesLeft: Int?
         public var busy: BusyMark?
@@ -138,7 +140,8 @@ public struct StatusReport: Sendable {
                 device: catalog.deviceType(identifier: record.deviceType)?.name ?? Self.shortName(record.deviceType),
                 runtime: catalog.runtime(identifier: record.runtime)?.version ?? Self.shortName(record.runtime),
                 dedicatedProject: record.dedicatedProject, slimmed: record.slimmed, dirty: record.dirty,
-                lastCheckout: record.lastCheckout, claimID: claim?.id, warmMinutesLeft: warmLeft, busy: record.busy
+                lastCheckout: record.lastCheckout, apps: record.apps ?? [], claimID: claim?.id, warmMinutesLeft: warmLeft,
+                busy: record.busy
             )
         }
 

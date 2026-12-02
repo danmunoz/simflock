@@ -1,10 +1,11 @@
 OVERVIEW: Get a simulator, or the claim this caller already has (and renew its lease).
 
 Prints one JSON object: udid, name, set, device, runtime, destination, leaseMinutes, resumed,
-needsSignIn, agent, release, overBudget (with budgetGB, usedGB and others when true: tell the
-owner). Point every tool at destination (id=<udid>), and run the command in release on every exit
-path. The same claim again renews the lease. A failure is one JSON object on stderr: follow its
-action (retry, tell_owner, fix_command); never boot a simulator outside the pool instead.
+needsSignIn, agent, release, otherClaims, appInstalled (with --app; appElsewhere when false),
+overBudget (with budgetGB, usedGB and others when true: tell the owner). Point every tool at
+destination (id=<udid>), and run the command in release on every exit path. The same claim again
+renews the lease. A failure is one JSON object on stderr: follow its action (retry, tell_owner,
+fix_command); never boot a simulator outside the pool instead.
 
 USAGE: simflock claim [<set>] [--name <name>] [--device <device>] [--runtime <runtime>] [--erase] [--app <bundle-id>]
 
@@ -21,8 +22,11 @@ OPTIONS:
                           runs the device).
   --erase                 Erase the simulator before handing it out; install the app again
                           afterwards. Refused on account.
-  --app <bundle-id>       Prefer a free simulator that already has this app (bundle ID) installed.
-                          A preference only: it may still be missing or logged out. Not part of the
-                          claim: release takes no --app. Ignored on account.
+  --app <bundle-id>       Prefer a free simulator that already has this app (bundle ID) installed,
+                          even a shut-down one over a warm one. A preference only: appInstalled in
+                          the output says whether this simulator has it, and when it does not,
+                          appElsewhere lists the ones that do; it may still be logged out. Not part
+                          of the claim: release takes no --app. Ignored on account, with --erase
+                          and on a resumed claim.
   --version               Show the version.
   -h, --help              Show help information.

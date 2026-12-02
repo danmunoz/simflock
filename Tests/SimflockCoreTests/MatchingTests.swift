@@ -49,9 +49,9 @@ import Testing
         ])
     }
 
-    /// Within warm and within shut down: the app, then this checkout, then this project, then
-    /// slimmed, then the most recently used. Warm still comes before shut down.
-    @Test func appThenCheckoutThenProjectWithinWarmAndWithinShutDown() {
+    /// The app first, even a shut-down simulator before a warm one; then warm before shut down.
+    /// Within each: this checkout, then this project, then slimmed, then the most recently used.
+    @Test func appThenWarmThenCheckoutThenProjectThenSlimmed() {
         let app = "com.example.app.brand-a"
         let records = [
             record(1, used: -1),  // warm, nothing in common
@@ -66,8 +66,9 @@ import Testing
             P.listed(5, .shutdown), P.listed(6, .shutdown),
         ]
         #expect(order(records, listed, project: "app", app: app) == [
-            "simflock base 4", "simflock base 3", "simflock base 2", "simflock base 1",
-            "simflock base 5", "simflock base 6",
+            "simflock base 4", "simflock base 5",  // has the app: warm, then shut down
+            "simflock base 3", "simflock base 2", "simflock base 1",  // no app, warm: checkout, project, recent
+            "simflock base 6",  // no app, shut down
         ])
         #expect(order(records, listed) == [
             "simflock base 3", "simflock base 1", "simflock base 2", "simflock base 4",
@@ -78,6 +79,15 @@ import Testing
         #expect(order(unslimmedProject, (1...4).map { P.listed($0, .shutdown) }, project: "app", app: app) == [
             "simflock base 1", "simflock base 2", "simflock base 3", "simflock base 4",
         ])
+    }
+
+    @Test func aShutDownSimulatorWithTheAppComesBeforeAWarmOneWithoutIt() {
+        let app = "com.example.app"
+        let records = [record(1, used: -1), record(2, used: -100, apps: [app])]
+        let listed = [P.listed(1, .booted), P.listed(2, .shutdown)]
+        #expect(order(records, listed, app: app) == ["simflock base 2", "simflock base 1"])
+        #expect(order(records, listed) == ["simflock base 1", "simflock base 2"])
+        #expect(order(records, listed, app: "com.example.missing") == ["simflock base 1", "simflock base 2"])
     }
 
     @Test func appMustBeABundleID() throws {

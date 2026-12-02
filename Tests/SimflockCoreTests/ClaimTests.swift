@@ -299,4 +299,126 @@ import Testing
         }
         #expect(bench.sims.steps.isEmpty)
     }
+
+    // MARK: --app
+
+    static let app = "com.example.app"
+
+    /// A free simulator record with `apps` recorded, in `set`, with another device type when given.
+    func appRecord(
+        _ device: SimWorld.Device, apps: [String]? = [app], set: String = "base", deviceType: String? = nil,
+        dedicated: String? = nil, evicting: Bool? = nil, lastUsed: Double? = nil
+    ) -> SimulatorRecord {
+        var record = B.record(device, lastUsed: lastUsed.map { Pool.now.addingTimeInterval($0) })
+        record.apps = apps
+        record.set = set
+        record.dedicatedProject = dedicated
+        record.evicting = evicting
+        if let deviceType { record.deviceType = deviceType }
+        return record
+    }
+
+    func object(_ result: ClaimResult) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: Data(result.json.compact.utf8)) as? [String: Any])
+    }
+
+    @Test func claimAppTakesAShutDownSimulatorThatHasItOverAWarmOneThatDoesNot() throws {
+        let warm = B.device(1, .booted)
+        var shut = B.device(2, .shutdown)
+        shut.userApps = [Self.app]
+        let bench = B([warm, shut])
+        try bench.write(State(simulators: [appRecord(warm, apps: nil, lastUsed: -1), appRecord(shut, lastUsed: -500)]))
+        let result = try bench.claim(ClaimArguments(app: Self.app))
+        #expect(result.udid == shut.udid && result.appInstalled == true)
+        let json = try object(result)
+        #expect(json["appInstalled"] as? Bool == true && json["appElsewhere"] == nil)
+        let keys = result.json.compact
+        let installed = try #require(keys.range(of: #""appInstalled""#)).lowerBound
+        #expect(try #require(keys.range(of: #""otherClaims""#)).lowerBound < installed)
+        #expect(installed < (try #require(keys.range(of: #""overBudget""#)).lowerBound))
+    }
+
+    @Test func claimAppListsTheSimulatorsElsewhereThatHaveItWhenThisOneDoesNot() throws {
+        let free = B.device(1, .booted)
+        let widgets = B.device(2, .booted)
+        let iphone17 = B.device(3, .shutdown)
+        let bench = B([free, widgets, iphone17])
+        let held = Pool.claim(2, id: "c-0000beef")
+        try bench.write(State(
+            simulators: [
+                appRecord(free, apps: nil),
+                appRecord(widgets, set: "widgets"),
+                appRecord(iphone17, deviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"),
+            ],
+            claims: [held]
+        ))
+        let result = try bench.claim(ClaimArguments(app: Self.app))
+        #expect(result.udid == free.udid && result.appInstalled == false)
+        #expect(result.appElsewhere.map(\.name) == ["simflock base 2", "simflock base 3"])
+        #expect(result.appElsewhere.map(\.set) == ["widgets", "base"])
+        #expect(result.appElsewhere.map(\.device) == ["iPhone 18 Pro", "iPhone 17 Pro"])
+        #expect(result.appElsewhere.map(\.runtime) == ["27.2", "27.2"])
+        #expect(result.appElsewhere.map(\.claimed) == [true, false])
+        let elsewhere = try #require(try object(result)["appElsewhere"] as? [[String: Any]])
+        #expect(elsewhere.count == 2 && elsewhere[0]["claimed"] as? Bool == true && elsewhere[0]["set"] as? String == "widgets")
+        #expect(elsewhere[1]["device"] as? String == "iPhone 17 Pro")
+    }
+
+    @Test func claimWithoutAppOrResumedPrintsNeitherAppKey() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        try bench.write(State(simulators: [appRecord(device, apps: nil)]))
+        let plain = try bench.claim()
+        #expect(plain.appInstalled == nil && plain.appElsewhere.isEmpty)
+        let json = try object(plain)
+        #expect(json["appInstalled"] == nil && json["appElsewhere"] == nil)
+        // The same key again with --app resumes: the caller has changed the simulator since.
+        let again = try bench.claim(ClaimArguments(app: Self.app))
+        #expect(again.resumed && again.appInstalled == nil)
+        let resumed = try object(again)
+        #expect(resumed["appInstalled"] == nil && resumed["appElsewhere"] == nil)
+    }
+
+    @Test func eraseTurnsTheAppPreferenceOff() throws {
+        let warm = B.device(1, .booted)
+        var shut = B.device(2, .shutdown)
+        shut.userApps = [Self.app]
+        let bench = B([warm, shut])
+        try bench.write(State(simulators: [appRecord(warm, apps: nil, lastUsed: -1), appRecord(shut, lastUsed: -500)]))
+        let result = try bench.claim(ClaimArguments(erase: true, app: Self.app))
+        #expect(result.udid == warm.udid)
+    }
+
+    @Test func theClaimEventLogsTheAppAndWhetherItIsInstalledOnlyForANewClaimWithApp() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        try bench.write(State(simulators: [appRecord(device)]))
+        _ = try bench.claim(ClaimArguments(app: Self.app))
+        let claimed = try #require(bench.events().last { $0["event"] as? String == "claim" })
+        #expect(claimed["app"] as? String == Self.app && claimed["appInstalled"] as? Bool == true)
+        _ = try bench.claim(ClaimArguments(app: Self.app))
+        let resume = try #require(bench.events().last)
+        #expect(resume["event"] as? String == "resume" && resume["app"] == nil && resume["appInstalled"] == nil)
+        _ = try bench.release()
+        _ = try bench.claim()
+        let plain = try #require(bench.events().last)
+        #expect(plain["event"] as? String == "claim" && plain["app"] == nil && plain["appInstalled"] == nil)
+    }
+
+    @Test func appElsewhereSkipsEvictingAndOtherProjectsDedicatedSimulators() throws {
+        let free = B.device(1, .booted)
+        let others = (2...5).map { B.device($0, .shutdown) }
+        let bench = B([free] + others)
+        try bench.write(State(simulators: [
+            appRecord(free, apps: nil),
+            appRecord(others[0], evicting: true),  // being deleted
+            appRecord(others[1], set: "account", dedicated: "another-project"),
+            appRecord(others[2], set: "account", dedicated: "checkout"),  // this project's own
+            appRecord(others[3], apps: ["com.example.other"]),
+        ]))
+        let result = try bench.claim(ClaimArguments(app: Self.app))
+        #expect(result.udid == free.udid && result.appInstalled == false)
+        #expect(result.appElsewhere.map(\.name) == ["simflock base 4"])
+        #expect(result.appElsewhere.first?.set == "account")
+    }
 }

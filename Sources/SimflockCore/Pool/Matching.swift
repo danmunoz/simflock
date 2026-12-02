@@ -28,10 +28,12 @@ public struct SimulatorKind: Sendable, Equatable {
 
 /// Which free simulator a claim takes, its new name when there is none, and claim IDs.
 public enum Matching {
-    /// The claim order over the free simulators of exactly `kind`: warm before
-    /// shut down. Within each, in order: has `app` installed (when the claim gave `--app`), last
-    /// used by this checkout, last used by this project, slimmed (a simulator whose first
-    /// `simslim on` never finished needs a prepare), then the most recently used.
+    /// The claim order over the free simulators of exactly `kind`: one that has `app` installed
+    /// (when the claim gave `--app`) before one that does not, even a shut-down one before a warm
+    /// one, since a boot takes seconds and a missing app a build, an install and perhaps a
+    /// sign-in. Then warm before shut down. Within each, in order: last used by this checkout,
+    /// last used by this project, slimmed (a simulator whose first `simslim on` never finished
+    /// needs a prepare), then the most recently used.
     ///
     /// Free: recorded with a UDID, listed, not dedicated, not `busy`, not claimed, not
     /// `evicting` (its delete may still land). A simulator
@@ -59,8 +61,8 @@ public enum Matching {
             }
             // Lower first; each entry decides only when the ones before it are equal.
             let rank = [
-                warm,
                 app.map { record.has(app: $0) ? 0 : 1 } ?? 0,
+                warm,
                 record.lastCheckout == checkout ? 0 : 1,
                 project.map { record.lastProject == $0 ? 0 : 1 } ?? 0,
                 record.slimmed ? 0 : 1,

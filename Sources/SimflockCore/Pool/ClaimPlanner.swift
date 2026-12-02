@@ -102,8 +102,10 @@ struct ClaimPlanner {
         if let dedicated = request.dedicated { return decideDedicated(dedicated, &state, &events, listed: listed) }
 
         var blocked: Blocker?
+        // `--erase` removes the app, so with it `--app` picks nothing.
         let candidates = Matching.candidates(
-            in: state, listed: listed, kind: request.kind, checkout: key.checkout, project: request.project, app: request.app
+            in: state, listed: listed, kind: request.kind, checkout: key.checkout, project: request.project,
+            app: request.erase ? nil : request.app
         )
             .filter { state.simulators[$0].udid.map { !avoid.resets.contains($0) } ?? true }
         for index in candidates {
@@ -141,7 +143,7 @@ struct ClaimPlanner {
             let delivery = Delivery(
                 claim: claim, record: state.simulators[index], resumed: false, overBudget: check(state).overBudgetNow()
             )
-            events.append(Event.claimed(delivery, [("path", "warm")] + request.driftFields))
+            events.append(Event.claimed(delivery, [("path", "warm")] + request.eventFields(delivery)))
             return .decided(.deliver(delivery))
         }
         let step = firstStep(record, listed: listedState, resumed: false)
@@ -340,7 +342,7 @@ struct ClaimPlanner {
             let delivery = Delivery(
                 claim: claim, record: state.simulators[index], resumed: true, overBudget: check(state).overBudgetNow()
             )
-            events.append(Event.claimed(delivery, [("path", "warm")] + request.driftFields))
+            events.append(Event.claimed(delivery, [("path", "warm")] + request.eventFields(delivery)))
             return .deliver(delivery)
         }
         return .work(job(mark(&state, index, resumed: true, listed: listedState), shutdowns: targets, overBudget: overBudget))

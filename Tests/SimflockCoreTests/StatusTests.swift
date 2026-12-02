@@ -122,6 +122,20 @@ import Testing
         #expect(!table.split(separator: "\n").contains { $0.hasSuffix(" ") })
     }
 
+    @Test func aSimulatorRowListsTheAppsItsLastResetFound() throws {
+        let scratch = ScratchFolder()
+        let deps = dependencies(scratch, CommandSkeletonTests.FakeSimctl([P.listed(1, .booted), P.listed(2, .booted)]))
+        var withApps = P.record(1)
+        withApps.apps = ["com.example.a", "com.example.b"]
+        try deps.stateStore.withLock { $0 = State(simulators: [withApps, P.record(2)]) }
+        let report = try StatusCommand.run(deps, commandLine: "simflock status")
+        #expect(report.simulators.map(\.apps) == [["com.example.a", "com.example.b"], []])
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(report.json.compact.utf8)) as? [String: Any])
+        let rows = try #require(object["simulators"] as? [[String: Any]])
+        #expect(rows.map { $0["apps"] as? [String] } == [["com.example.a", "com.example.b"], []])
+        #expect(report.json.compact.contains(#""lastCheckout":null,"apps":["com.example.a","com.example.b"],"claim":null"#))
+    }
+
     /// A claim's device and runtime print as display values, like the simulator rows.
     @Test func claimDeviceAndRuntimePrintAsDisplayValues() throws {
         let scratch = ScratchFolder()

@@ -29,6 +29,12 @@ First public version, in development (0.1.0-dev).
 
 ### Changed
 
+- `claim --app` prefers a simulator that has the app even when it is shut down and another is warm:
+  a boot takes seconds, a missing app a build, an install and perhaps a sign-in. `--erase` turns the
+  preference off.
+- A new claim made with `--app` prints `appInstalled`, and when that is `false`, `appElsewhere`: the
+  simulators that have the app, in any set. Its `claim` event records `app` and `appInstalled`.
+- `status` lists each simulator's `apps`.
 - The skill and the `intelligence` set say that on-device models (Foundation Models) run only on
   `intelligence`, and that a model request in the first minute after a boot can fail.
 

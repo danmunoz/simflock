@@ -28,9 +28,17 @@ public enum ClaimCommand {
                 claim: delivery.claim, record: delivery.record, resumed: delivery.resumed, overBudget: delivery.overBudget,
                 catalog: catalog
             )
+            // A resume ignores `--app`: the caller has been installing on that simulator.
+            let app = delivery.resumed ? nil : request.app
+            result.appInstalled = app.map { delivery.record.has(app: $0) }
             // Read without the lock, for the output only: every write replaces the state file whole.
             if let state = dependencies.stateStore.peekWithoutLock() {
                 result.otherClaims = ClaimResult.otherClaims(of: delivery.claim, in: state)
+                if let app, result.appInstalled == false {
+                    result.appElsewhere = ClaimResult.appElsewhere(
+                        app, besides: delivery.claim.udid, project: request.project, in: state, catalog: catalog
+                    )
+                }
             }
             return result
         } catch {

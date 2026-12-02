@@ -439,7 +439,7 @@ struct PrepareWork {
                 state.claims.append(claim)
                 delivery = Delivery(claim: claim, record: state.simulators[index], resumed: false, overBudget: job.overBudget)
             }
-            events.append(Event.claimed(delivery, [("path", .string(timer.path))] + timer.fields + request.driftFields))
+            events.append(Event.claimed(delivery, [("path", .string(timer.path))] + timer.fields + request.eventFields(delivery)))
             return delivery
         }
         guard let delivered else { throw PrepareLost() }

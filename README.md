@@ -80,7 +80,8 @@ simflock release --claim <id>              # the claim's `release` field
   text size and contrast. Installed apps, their data and the keychain stay: claim with `--erase`
   for a clean simulator.
 - **`status`** shows the pool, the claims and their leases, and memory use against the budget.
-  `status --human` prints a table instead of JSON.
+  Each simulator lists the `apps` its last reset found installed. `status --human` prints a table
+  instead of JSON.
 
 Every command prints one JSON object on stdout. A failure is one JSON object on stderr with
 `error`, `action`, `message` and, where there is one, `next`. The exit code follows the action:
@@ -110,7 +111,7 @@ after a boot can fail; the same request succeeds once the model services are up.
 |---|---|
 | `--name <name>` | Keeps parallel workers in one checkout apart; each passes its own name |
 | `--device '<model>'`, `--runtime <version>` | A specific device type and iOS version, for example `--device 'iPhone 18 Pro' --runtime 27.2` |
-| `--app <bundle-id>` | Prefer a free simulator that already has this app installed |
+| `--app <bundle-id>` | Prefer a free simulator that already has this app installed, even a shut-down one over a warm one. The claim prints `appInstalled`, and when it is `false`, `appElsewhere`: the simulators that have the app, in any set |
 | `--erase` | Erase the simulator before handing it out |
 
 ## Limits

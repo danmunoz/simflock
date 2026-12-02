@@ -6,7 +6,8 @@ struct ClaimCommand: LockingCommand {
         commandName: "claim",
         abstract: "Get a simulator, or the claim this caller already has (and renew its lease).",
         discussion: "Prints one JSON object: udid, name, set, device, runtime, destination, leaseMinutes, resumed, "
-            + "needsSignIn, agent, release, overBudget (with budgetGB, usedGB and others when true: tell the owner). Point "
+            + "needsSignIn, agent, release, otherClaims, appInstalled (with --app; appElsewhere when false), overBudget (with "
+            + "budgetGB, usedGB and others when true: tell the owner). Point "
             + "every tool at destination (id=<udid>), and run the command in release on every exit path. The same claim "
             + "again renews the lease. A failure is one JSON object on stderr: follow its action (retry, tell_owner, "
             + "fix_command); never boot a simulator outside the pool instead."
@@ -18,8 +19,10 @@ struct ClaimCommand: LockingCommand {
     var erase = false
 
     @Option(help: ArgumentHelp(
-        "Prefer a free simulator that already has this app (bundle ID) installed. A preference only: it may still be "
-            + "missing or logged out. Not part of the claim: release takes no --app. Ignored on account.",
+        "Prefer a free simulator that already has this app (bundle ID) installed, even a shut-down one over a warm "
+            + "one. A preference only: appInstalled in the output says whether this simulator has it, and when it "
+            + "does not, appElsewhere lists the ones that do; it may still be logged out. Not part of the claim: "
+            + "release takes no --app. Ignored on account, with --erase and on a resumed claim.",
         valueName: "bundle-id"
     ))
     var app: String?

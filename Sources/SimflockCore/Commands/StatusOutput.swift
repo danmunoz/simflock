@@ -132,6 +132,7 @@ extension StatusReport.SimulatorRow {
             ("slimmed", .bool(slimmed)),
             ("dirty", .bool(dirty)),
             ("lastCheckout", lastCheckout.map(JSONValue.string) ?? .null),
+            ("apps", .array(apps.map { .string($0) })),
             ("claim", claimID.map(JSONValue.string) ?? .null),
             ("warmMinutesLeft", warmMinutesLeft.map(JSONValue.int) ?? .null),
             ("busy", busy.map { busy in

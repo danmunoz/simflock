@@ -68,6 +68,13 @@ public struct ClaimRequest: Sendable {
 
     var driftFields: [(String, JSONValue)] { manifestDiffers.map { [("manifestDiffers", $0)] } ?? [] }
 
+    /// What a claim's event says besides the claim: `manifestDiffers`, and for a new claim made
+    /// with `--app`, the app and whether the simulator handed out has it (`ClaimResult.appInstalled`).
+    func eventFields(_ delivery: Delivery) -> [(String, JSONValue)] {
+        guard let app, !delivery.resumed else { return driftFields }
+        return [("app", .string(app)), ("appInstalled", .bool(delivery.record.has(app: app)))] + driftFields
+    }
+
     /// Builds the key from the checkout, set, the device type and runtime the caller asked for (nil
     /// when it took the default), `--name` and identity. `catalog` is what the request was resolved
     /// against; a dedicated set checks its simulator's runtime against it, so it must not be empty.
@@ -154,6 +161,13 @@ public struct ClaimResult: Sendable, Equatable {
     /// This caller's claims (its exact identity) made from other checkouts, so an agent that moved
     /// between a repository and its worktrees sees what it still holds.
     public var otherClaims: [OtherClaim] = []
+    /// For a new claim made with `--app`: the simulator's last reset found that app installed.
+    /// False on a simulator just created or erased. Nil, and not printed, without `--app` and
+    /// for a resumed claim, whose simulator the caller has changed since its last reset.
+    public var appInstalled: Bool?
+    /// With `appInstalled` false: the other simulators whose last reset found the app, in any
+    /// set, so the caller can claim where the app is instead of installing it again.
+    public var appElsewhere: [AppLocation] = []
     /// Set when the simulator was handed out over the memory budget.
     public var overBudget: OverBudget?
 
@@ -170,8 +184,12 @@ public struct ClaimResult: Sendable, Equatable {
             ("agent", agent.map(JSONValue.string) ?? .null),
             ("release", .string(release)),
             ("otherClaims", .array(otherClaims.map(\.json))),
-            ("overBudget", .bool(overBudget != nil)),
         ]
+        if let appInstalled {
+            pairs.append(("appInstalled", .bool(appInstalled)))
+            if !appInstalled { pairs.append(("appElsewhere", .array(appElsewhere.map(\.json)))) }
+        }
+        pairs.append(("overBudget", .bool(overBudget != nil)))
         pairs += overBudget?.fields ?? []
         return .object(pairs)
     }
@@ -212,6 +230,44 @@ public struct ClaimResult: Sendable, Equatable {
                 ("claimId", .string(claimID)), ("checkout", .string(checkout)), ("set", .string(set)),
                 ("name", name.map(JSONValue.string) ?? .null), ("release", .string(release)),
             ])
+        }
+    }
+
+    /// A simulator that has the app a claim asked for, in `appElsewhere`. `device` and `runtime`
+    /// are display values, as in the claim itself.
+    public struct AppLocation: Sendable, Equatable {
+        public var name: String
+        public var set: String
+        public var device: String
+        public var runtime: String
+        /// Another claim holds it now.
+        public var claimed: Bool
+
+        var json: JSONValue {
+            .object([
+                ("name", .string(name)), ("set", .string(set)), ("device", .string(device)),
+                ("runtime", .string(runtime)), ("claimed", .bool(claimed)),
+            ])
+        }
+    }
+
+    /// The simulators in `state`, other than `udid`, whose last reset found `app` installed, in
+    /// the state's order. A dedicated simulator counts only for its own `project`: no other
+    /// project can claim it. One being deleted (`evicting`) does not count.
+    static func appElsewhere(
+        _ app: String, besides udid: String, project: String?, in state: State, catalog: DeviceCatalog
+    ) -> [AppLocation] {
+        let claimed = Set(state.claims.map(\.udid))
+        return state.simulators.compactMap { record in
+            guard let recordUDID = record.udid, recordUDID != udid, record.has(app: app), !record.isEvicting,
+                  record.dedicatedProject == nil || record.dedicatedProject == project
+            else { return nil }
+            return AppLocation(
+                name: record.name, set: record.set,
+                device: catalog.deviceType(identifier: record.deviceType)?.name ?? StatusReport.shortName(record.deviceType),
+                runtime: catalog.runtime(identifier: record.runtime)?.version ?? StatusReport.shortName(record.runtime),
+                claimed: claimed.contains(recordUDID)
+            )
         }
     }
 
