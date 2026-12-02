@@ -94,11 +94,15 @@ Each set is a SimSlim profile: the services the simulator keeps running.
 |---|---|
 | `base` (default) | UI flows, UI tests, bug repros; StoreKit, PhotosPicker, universal links, MKMapSnapshotter |
 | `account` | Sign in with Apple, CloudKit, Apple Account flows. One dedicated simulator per project, never evicted. The project is the `name` in `.simflock.json`, else the repository's folder name: two repositories with the same folder name share one unless one sets its own `name` |
-| `intelligence` | Spotlight, App Intents and Shortcuts, Siri |
+| `intelligence` | Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker, on-device models (Foundation Models) |
 | `widgets` | Home and Lock Screen widgets, anything that shows the wallpaper |
 
 HealthKit, HomeKit, Contacts and EventKit need services that no set keeps; use a stock simulator for
 those.
+
+On-device models run only on `intelligence`, and only when the Mac has Apple Intelligence turned on.
+On every other set `SystemLanguageModel` reports `modelNotReady`. A model request in the first minute
+after a boot can fail; the same request succeeds once the model services are up.
 
 ### Claim options
 

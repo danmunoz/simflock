@@ -33,7 +33,9 @@ public enum ServiceSet: String, Sendable, CaseIterable, Codable {
         case .account:
             "Sign in with Apple, CloudKit, Apple Account flows. Dedicated per project"
         case .intelligence:
-            "Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker"
+            "Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker, on-device models "
+                + "(Foundation Models; the Mac needs Apple Intelligence turned on). On any other set the model reports "
+                + "`modelNotReady`. A model request in the first minute after a boot can fail: retry it"
         case .widgets:
             "Home or Lock Screen widgets, Live Activities, anything showing the wallpaper"
         }

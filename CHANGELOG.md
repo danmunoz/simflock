@@ -27,6 +27,11 @@ First public version, in development (0.1.0-dev).
 - A SimSlim version check before each `simslim on`: only 0.15.x is used.
 - `SIMFLOCK_TRACE=1` writes a development trace, `trace.jsonl`, in the state folder. Off by default.
 
+### Changed
+
+- The skill and the `intelligence` set say that on-device models (Foundation Models) run only on
+  `intelligence`, and that a model request in the first minute after a boot can fail.
+
 ### Security
 
 - Release builds ignore the test-only environment variables (`SIMFLOCK_SIMCTL`, `SIMFLOCK_SIMSLIM`,

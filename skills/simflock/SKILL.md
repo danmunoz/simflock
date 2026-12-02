@@ -20,5 +20,5 @@ Run each simflock command as a command of its own, in a tool call of its own (no
 
 - `base`: UI flows, UI tests, bug repro; StoreKit, PhotosPicker, universal links, MKMapSnapshotter. The default.
 - `account`: Sign in with Apple, CloudKit, Apple Account flows. Dedicated per project. Its one simulator per project is never shared: a second claim waits for it, so `release` it as soon as you are done. Check the claim's `project` (two folders of one name share one; the owner sets `name` in `.simflock.json`). `needsSignIn: true`: ask the owner to sign in; `false` only means not newly created, so check the account before relying on it. `--erase`, `--device` and `--runtime` are refused.
-- `intelligence`: Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker.
+- `intelligence`: Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker, on-device models (Foundation Models; the Mac needs Apple Intelligence turned on). On any other set the model reports `modelNotReady`. A model request in the first minute after a boot can fail: retry it.
 - `widgets`: Home or Lock Screen widgets, Live Activities, anything showing the wallpaper.
