@@ -38,22 +38,26 @@ public enum SystemMemory {
 /// kind is a `setup` error naming the file and the key.
 public struct Config: Sendable, Equatable {
     public static let defaultMaxSimulators = 8
-    public static let keys = ["memoryBudgetGB", "maxSimulators", "defaultDevice"]
+    public static let keys = ["memoryBudgetGB", "maxSimulators", "defaultDevice", "trace"]
 
     public var memoryBudget: MemoryBudget
     public var maxSimulators: Int
     /// A device type's display name or identifier as written; nil for the automatic default.
     public var defaultDevice: String?
+    /// Every simflock process on this Mac writes the development trace (`TraceLog`), whoever
+    /// runs it: an agent's command, a hook, a terminal. Off by default.
+    public var trace: Bool
     /// The file it was read from, for messages.
     public var file: URL?
 
     public init(
         memoryBudget: MemoryBudget = .auto, maxSimulators: Int = Config.defaultMaxSimulators,
-        defaultDevice: String? = nil, file: URL? = nil
+        defaultDevice: String? = nil, trace: Bool = false, file: URL? = nil
     ) {
         self.memoryBudget = memoryBudget
         self.maxSimulators = maxSimulators
         self.defaultDevice = defaultDevice
+        self.trace = trace
         self.file = file
     }
 
@@ -98,6 +102,9 @@ public struct Config: Sendable, Equatable {
                     throw wrongValue(path, key, value, expected: "a device type's name or identifier, such as \"iPhone 18 Pro\"")
                 }
                 config.defaultDevice = text
+            case "trace":
+                guard case let .bool(on) = value else { throw wrongValue(path, key, value, expected: "true or false") }
+                config.trace = on
             default:
                 throw invalid("The config file \(path) has an unknown key \"\(key)\". The keys are \(keyList).")
             }

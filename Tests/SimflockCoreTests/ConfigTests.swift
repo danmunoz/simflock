@@ -28,6 +28,9 @@ import Testing
         #expect(try load(#"{"memoryBudgetGB": "auto"}"#).memoryBudget == .auto)
         #expect(try load(#"{"memoryBudgetGB": 20}"#).memoryBudget == .gigabytes(20))
         #expect(try load("{}") == Config(file: file))
+        #expect(try load("{}").trace == false)
+        #expect(try load(#"{"trace": true}"#).trace == true)
+        #expect(try load(#"{"trace": false}"#).trace == false)
     }
 
     @Test(arguments: [
@@ -51,6 +54,8 @@ import Testing
         (#"{"maxSimulators": "8"}"#, "\"maxSimulators\": \"8\""),
         (#"{"defaultDevice": 17}"#, "\"defaultDevice\": 17"),
         (#"{"defaultDevice": ""}"#, "\"defaultDevice\": \"\""),
+        (#"{"trace": "yes"}"#, "\"trace\": \"yes\""),
+        (#"{"trace": 1}"#, "\"trace\": 1"),
     ])
     func invalidFileIsSetupNamingFileAndKey(text: String, fragment: String) {
         do {

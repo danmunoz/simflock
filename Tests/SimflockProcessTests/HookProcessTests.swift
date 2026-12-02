@@ -256,26 +256,19 @@ import Testing
             .filter { $0["event"] as? String == "hook" }
     }
 
-    /// With `SIMFLOCK_TRACE=1` the hook says what it did: every SessionEnd, and a PreToolUse it
-    /// rewrote. One it left alone gets no line, and with the trace off nothing is written.
-    @Test func withTheTraceOnTheHookSaysWhatItDid() throws {
-        let world = try W()
-        let on = [TraceLog.switchVariable: "1"]
-        func hook(_ input: Data, extra: [String: String] = on) throws {
-            let result = try world.run(["hook"], extra: extra, input: input)
-            #expect(result.status == 0 && result.stderr.isEmpty, "\(result.stderrText)")
-        }
-        try hook(Fixture.data("hooks/claude-pretooluse-main.json"), extra: [:])
-        try hook(Self.payload("claude-sessionend"), extra: [:])
-        #expect(Self.hookLines(world).isEmpty)
+    static let traceOn = #"{"memoryBudgetGB": 64, "trace": true}"#
 
-        try hook(Fixture.data("hooks/claude-pretooluse-subagent.json"))
-        try hook(Fixture.data("hooks/claude-pretooluse-read.json"))
-        try hook(Self.payload("claude-sessionend"))
+    /// With `"trace": true` in the config file the hook says what it did: every SessionEnd, and a
+    /// PreToolUse it rewrote. One it left alone gets no line.
+    @Test func withTheTraceOnTheHookSaysWhatItDid() throws {
+        let world = try W(config: Self.traceOn)
+        try Self.hook(world, Fixture.data("hooks/claude-pretooluse-subagent.json"))
+        try Self.hook(world, Fixture.data("hooks/claude-pretooluse-read.json"))
+        try Self.hook(world, Self.payload("claude-sessionend"))
         _ = try claim(world, "\(Self.claudeSession)/main")
         _ = try claim(world, "\(Self.claudeSession)/a1", ["--name", "ui"])
-        try hook(Self.payload("claude-sessionend"))
-        try hook(Self.payload("codex-memory-sessionend"))
+        try Self.hook(world, Self.payload("claude-sessionend"))
+        try Self.hook(world, Self.payload("codex-memory-sessionend"))
 
         let lines = Self.hookLines(world)
         #expect(lines.map { $0["hookEvent"] as? String } == ["PreToolUse", "SessionEnd", "SessionEnd", "SessionEnd"])
@@ -284,6 +277,24 @@ import Testing
         #expect(lines[2]["claims"] as? Int == 2 && lines[2]["agent"] as? String == "claude-code")
         #expect(lines.allSatisfy { $0["seconds"] is Double && $0["pid"] is Int })
         #expect(try world.readState().claims.isEmpty)
+    }
+
+    /// The config file is the only switch. Without `trace` there, nothing is written, not even
+    /// with `SIMFLOCK_TRACE=1` in the environment; with it, a command is traced like a hook.
+    @Test func onlyTheConfigFileTurnsTheTraceOn() throws {
+        let off = try W()
+        let traceFile = off.home.url.appending(path: TraceLog.fileName).path(percentEncoded: false)
+        for input in [Fixture.data("hooks/claude-pretooluse-main.json"), try Self.payload("claude-sessionend")] {
+            let result = try off.run(["hook"], extra: ["SIMFLOCK_TRACE": "1"], input: input)
+            #expect(result.status == 0 && result.stderr.isEmpty, "\(result.stderrText)")
+        }
+        #expect(try off.run(["status"], extra: ["SIMFLOCK_TRACE": "1"]).status == 0)
+        #expect(!FileManager.default.fileExists(atPath: traceFile))
+
+        let on = try W(config: Self.traceOn)
+        #expect(try on.run(["status"]).status == 0)
+        let text = try String(contentsOf: on.home.url.appending(path: TraceLog.fileName), encoding: .utf8)
+        #expect(text.contains(#""event":"start""#) && text.contains(#""args":["status"]"#))
     }
 
     @Test func garbageOnStdinExitsZeroWithNoOutput() throws {

@@ -138,12 +138,13 @@ A claim that finds no room waits up to 30 seconds. Then it fails with `pool_busy
 {
   "memoryBudgetGB": "auto",
   "maxSimulators": 8,
-  "defaultDevice": "iPhone 18 Pro"
+  "defaultDevice": "iPhone 18 Pro",
+  "trace": false
 }
 ```
 
 `memoryBudgetGB` is `"auto"` (half of RAM) or a number of GB. When `defaultDevice` is not set,
-simflock uses the newest iPhone.
+simflock uses the newest iPhone. `trace` turns on the development trace described under **State**.
 
 **Project:** `.simflock.json` at the repository root sets a project's device, runtime, default set
 and name. Write it with `simflock init`: an interactive form in a terminal, or flags (`--device`,
@@ -152,10 +153,10 @@ worktree's file by default, which every worktree reads; `--here` writes the chec
 instead. A claim's own flags override the manifest, which overrides the config.
 
 **State:** `~/Library/Application Support/simflock/` holds `state.json` (the pool and its claims)
-and `events.jsonl` (every change). `SIMFLOCK_TRACE=1` also writes `trace.jsonl` there: every
-command and every `simctl` and SimSlim call with its arguments, folders and timings, and what each
-hook did, rotated at 5 MB. It is off by default. An agent's commands and hooks see the variable
-only when the agent's own environment has it.
+and `events.jsonl` (every change). With `"trace": true` in the config file, every simflock process
+also writes `trace.jsonl` there: every command and every `simctl` and SimSlim call with its
+arguments, folders and timings, and what each hook did, rotated at 5 MB. It is off by default, and
+the config file is its only switch.
 
 ## Commands
 

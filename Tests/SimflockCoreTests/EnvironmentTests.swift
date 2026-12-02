@@ -17,7 +17,6 @@ import Testing
                      Paths.homeVariable, Paths.configVariable, Timing.overrideVariable] {
             #expect(SystemEnvironment.testVariables.contains(name), "\(name)")
         }
-        #expect(!SystemEnvironment.testVariables.contains(TraceLog.switchVariable))
     }
 
     @Test func testsRunADebugBuild() {

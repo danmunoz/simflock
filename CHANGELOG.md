@@ -25,7 +25,8 @@ First public version, in development (0.1.0-dev).
 - Time limits on `simctl create`, `boot`, `bootstatus` and SimSlim's `on` and `verify`, so a hung
   call cannot hold a prepare slot.
 - A SimSlim version check before each `simslim on`: only 0.15.x is used.
-- `SIMFLOCK_TRACE=1` writes a development trace, `trace.jsonl`, in the state folder. Off by default.
+- `"trace": true` in the config file writes a development trace, `trace.jsonl`, in the state folder,
+  for every simflock process: agent commands, hooks and a terminal. Off by default.
 
 ### Changed
 
@@ -35,7 +36,7 @@ First public version, in development (0.1.0-dev).
 - A new claim made with `--app` prints `appInstalled`, and when that is `false`, `appElsewhere`: the
   simulators that have the app, in any set. Its `claim` event records `app` and `appInstalled`.
 - `status` lists each simulator's `apps`.
-- With `SIMFLOCK_TRACE=1`, `hook` writes a `hook` line to the trace for every `SessionEnd` (released,
+- With the trace on, `hook` writes a `hook` line to the trace for every `SessionEnd` (released,
   no claims, failed or ignored, with the payload's `reason`) and for each `PreToolUse` it rewrote.
 - The skill and the `intelligence` set say that on-device models (Foundation Models) run only on
   `intelligence`, and that a model request in the first minute after a boot can fail.

@@ -45,14 +45,27 @@ import Testing
         #expect(Self.lines(trace.file).map { $0["n"] as? Int } == [3])
     }
 
-    /// Off by default: its lines hold arguments, folders and process names.
-    @Test func switchVariableTurnsItOn() {
-        let unset = FakeEnvironment(variables: [Paths.homeVariable: "/tmp/x"])
-        let off = FakeEnvironment(variables: [TraceLog.switchVariable: "0", Paths.homeVariable: "/tmp/x"])
-        let on = FakeEnvironment(variables: [TraceLog.switchVariable: "1", Paths.homeVariable: "/tmp/x"])
-        #expect(TraceLog.from(environment: unset, clock: FakeClock(), pid: 1) == nil)
-        #expect(TraceLog.from(environment: off, clock: FakeClock(), pid: 1) == nil)
-        #expect(TraceLog.from(environment: on, clock: FakeClock(), pid: 1)?.file.path(percentEncoded: false) == "/tmp/x/trace.jsonl")
+    /// Off by default: its lines hold arguments, folders and process names. The config file's
+    /// `trace` is the only switch: no environment variable turns it on or off. A config file that
+    /// does not read is off: the command reports it, not the trace.
+    @Test func onlyTheConfigFileTurnsItOn() {
+        let scratch = ScratchFolder()
+        func trace(_ config: String?, variables: [String: String] = [:]) -> TraceLog? {
+            if let config { scratch.write(".config/simflock/config.json", config) }
+            let environment = FakeEnvironment(
+                variables: variables.merging([Paths.homeVariable: "/tmp/x"]) { $1 }, homeDirectory: scratch.url
+            )
+            return TraceLog.from(environment: environment, clock: FakeClock(), pid: 1)
+        }
+        #expect(trace(nil) == nil)
+        #expect(trace(nil, variables: ["SIMFLOCK_TRACE": "1"]) == nil)
+        #expect(trace(#"{"trace": true}"#)?.file.path(percentEncoded: false) == "/tmp/x/trace.jsonl")
+        #expect(trace(#"{"trace": true}"#, variables: ["SIMFLOCK_TRACE": "0"]) != nil)
+        #expect(trace(#"{"trace": false}"#) == nil)
+        #expect(trace(#"{"trace": false}"#, variables: ["SIMFLOCK_TRACE": "1"]) == nil)
+        #expect(trace(#"{"defaultDevice": "iPhone 18 Pro"}"#) == nil)
+        #expect(trace("not json") == nil)
+        #expect(trace(#"{"trace": "yes"}"#) == nil)
     }
 
     @Test func tailKeepsTheEnd() {

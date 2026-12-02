@@ -9,14 +9,13 @@ import Foundation
 /// It is written without the state lock, one `O_APPEND` write per line, and never fails a
 /// command: a line that cannot be written is dropped. It never creates the state folder. It
 /// rotates at `rotateAtBytes` to `trace.1.jsonl`; two processes rotating at once can lose the
-/// older file, which a development log can afford. Off unless `SIMFLOCK_TRACE=1`: its lines hold
-/// arguments, folders and process names.
+/// older file, which a development log can afford. Off by default: its lines hold arguments,
+/// folders and process names. `"trace": true` in the config file turns it on, for every simflock
+/// process on the Mac: an agent's command, a hook, a terminal. That file is the only switch.
 public struct TraceLog: Sendable {
     public static let fileName = "trace.jsonl"
     public static let rotatedFileName = "trace.1.jsonl"
     public static let defaultRotateAtBytes = 5 * 1024 * 1024
-    /// `1` turns the trace on.
-    public static let switchVariable = "SIMFLOCK_TRACE"
     /// A state lock gets a `lock` line only when its wait or its hold took at least this long:
     /// a claim takes many brief ones for its busy marks.
     public static let lockSeconds = 0.05
@@ -39,10 +38,13 @@ public struct TraceLog: Sendable {
         self.pid = pid
     }
 
-    /// The trace for this environment's state folder, or nil unless `SIMFLOCK_TRACE` is `1`.
+    /// The trace for this environment's state folder, or nil unless the config file has
+    /// `"trace": true`. A config file that does not read is off here; the command itself
+    /// reports it.
     public static func from(environment: some Environment, clock: any Clock, pid: Int32) -> TraceLog? {
-        guard environment.value(switchVariable) == "1" else { return nil }
-        return TraceLog(folder: Paths(environment: environment).stateFolder, clock: clock, pid: pid)
+        let paths = Paths(environment: environment)
+        guard (try? Config.load(paths: paths))?.trace == true else { return nil }
+        return TraceLog(folder: paths.stateFolder, clock: clock, pid: pid)
     }
 
     public func line(_ kind: String, _ fields: [(String, JSONValue)]) -> String {
