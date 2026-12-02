@@ -10,19 +10,35 @@ struct HookCommand: ParsableCommand {
         abstract: "Run as a Claude Code or Codex hook; reads the hook JSON on stdin.",
         discussion: "For Claude Code's PreToolUse and SessionEnd hooks and Codex's SessionEnd hook; not for agents or "
             + "people to run. It always exits 0 and prints nothing on stderr. On SessionEnd it releases the session's "
-            + "claims. simflock setup --help shows the hook entries."
+            + "claims. With SIMFLOCK_TRACE=1 it writes a hook line to trace.jsonl in the state folder for every "
+            + "SessionEnd and for each PreToolUse it rewrote. simflock setup --help shows the hook entries."
     )
 
     func run() {
-        switch HookPayload.decide(StandardInput.read(limit: HookPayload.maxBytes)) {
+        let started = Date()
+        let payload = StandardInput.read(limit: HookPayload.maxBytes)
+        let decision = HookPayload.decide(payload)
+        var sessionEnd: SessionEndHook.Outcome?
+        switch decision {
         case .nothing:
             break
         case let .print(line):
             StandardOutput.writeIgnoringErrors(line)
         case let .sessionEnd(session, agent):
-            guard let dependencies = try? Live.dependencies() else { return }
-            SessionEndHook.run(dependencies, session: session, agent: agent)
+            do {
+                sessionEnd = SessionEndHook.run(try Live.dependencies(), session: session, agent: agent)
+            } catch {
+                sessionEnd = .failed(Output.simflockError(for: error).id.rawValue)
+            }
         }
+        // With SIMFLOCK_TRACE=1 only: what this hook did (`HookTrace`).
+        guard let trace = Live.trace,
+              let fields = HookTrace.fields(
+                  payload: payload, decision: decision, sessionEnd: sessionEnd,
+                  seconds: TraceLog.seconds(from: started, to: Date())
+              )
+        else { return }
+        trace.write("hook", fields)
     }
 }
 

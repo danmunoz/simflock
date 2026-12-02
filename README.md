@@ -153,8 +153,9 @@ instead. A claim's own flags override the manifest, which overrides the config.
 
 **State:** `~/Library/Application Support/simflock/` holds `state.json` (the pool and its claims)
 and `events.jsonl` (every change). `SIMFLOCK_TRACE=1` also writes `trace.jsonl` there: every
-command and every `simctl` and SimSlim call with its arguments, folders and timings, rotated at
-5 MB. It is off by default.
+command and every `simctl` and SimSlim call with its arguments, folders and timings, and what each
+hook did, rotated at 5 MB. It is off by default. An agent's commands and hooks see the variable
+only when the agent's own environment has it.
 
 ## Commands
 

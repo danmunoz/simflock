@@ -27,7 +27,7 @@ import Testing
     @Test func itReleasesEveryClaimOfTheSessionInAnyCheckoutAndNoOther() throws {
         let (bench, udids) = try fourClaims()
         bench.sims.arguments.withLock { $0 = [] }
-        SessionEndHook.run(bench.dependencies, session: "s1", agent: .claudeCode)
+        #expect(SessionEndHook.run(bench.dependencies, session: "s1", agent: .claudeCode) == .released(3))
         let state = try bench.state()
         #expect(state.claims.map(\.key.identity) == ["s2/main"])
         let released = Set(["s1/main", "s1/a1", "s1/a2"].compactMap { udids[$0] })
@@ -87,7 +87,7 @@ import Testing
         bench.sims.arguments.withLock { $0 = [] }
         let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
         let began = Date()
-        SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode)
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
         #expect(Date().timeIntervalSince(began) < 0.5)
         held.release()
         #expect(try bench.state() == before)
@@ -136,7 +136,7 @@ import Testing
         #expect(bench.dependencies.lockDeadline == StateLock.defaultDeadline)
         let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
         let began = Date()
-        SessionEndHook.run(bench.dependencies, session: "s1", agent: .claudeCode)
+        #expect(SessionEndHook.run(bench.dependencies, session: "s1", agent: .claudeCode) == .failed("lock_timeout"))
         let waited = Date().timeIntervalSince(began)
         held.release()
         #expect(waited >= 0.25 && waited < 5, "waited \(waited) s")

@@ -2,8 +2,9 @@ import Foundation
 
 /// `trace.jsonl` in the state folder: a development log of what each simflock process did and
 /// how long it took, so a slow or failed run can be read without the agent's transcript. Unlike `events.jsonl` it is not a record of changes: it holds every
-/// command (`start`, `command`), every `simctl` and SimSlim call (`run`) and every state lock
-/// (`lock`). Lines carry `pid`, so a process's lines here and in `events.jsonl` go together.
+/// command (`start`, `command`), every `simctl` and SimSlim call (`run`), every state lock
+/// (`lock`) and what each hook did (`hook`, see `HookTrace`). Lines carry `pid`, so a process's
+/// lines here and in `events.jsonl` go together.
 ///
 /// It is written without the state lock, one `O_APPEND` write per line, and never fails a
 /// command: a line that cannot be written is dropped. It never creates the state folder. It

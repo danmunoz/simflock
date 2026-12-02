@@ -247,6 +247,45 @@ import Testing
 
     // MARK: Anything else on stdin
 
+    // MARK: Trace
+
+    /// The `hook` lines of this world's `trace.jsonl`.
+    static func hookLines(_ world: W) -> [[String: Any]] {
+        let text = (try? String(contentsOf: world.home.url.appending(path: TraceLog.fileName), encoding: .utf8)) ?? ""
+        return text.split(separator: "\n").compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+            .filter { $0["event"] as? String == "hook" }
+    }
+
+    /// With `SIMFLOCK_TRACE=1` the hook says what it did: every SessionEnd, and a PreToolUse it
+    /// rewrote. One it left alone gets no line, and with the trace off nothing is written.
+    @Test func withTheTraceOnTheHookSaysWhatItDid() throws {
+        let world = try W()
+        let on = [TraceLog.switchVariable: "1"]
+        func hook(_ input: Data, extra: [String: String] = on) throws {
+            let result = try world.run(["hook"], extra: extra, input: input)
+            #expect(result.status == 0 && result.stderr.isEmpty, "\(result.stderrText)")
+        }
+        try hook(Fixture.data("hooks/claude-pretooluse-main.json"), extra: [:])
+        try hook(Self.payload("claude-sessionend"), extra: [:])
+        #expect(Self.hookLines(world).isEmpty)
+
+        try hook(Fixture.data("hooks/claude-pretooluse-subagent.json"))
+        try hook(Fixture.data("hooks/claude-pretooluse-read.json"))
+        try hook(Self.payload("claude-sessionend"))
+        _ = try claim(world, "\(Self.claudeSession)/main")
+        _ = try claim(world, "\(Self.claudeSession)/a1", ["--name", "ui"])
+        try hook(Self.payload("claude-sessionend"))
+        try hook(Self.payload("codex-memory-sessionend"))
+
+        let lines = Self.hookLines(world)
+        #expect(lines.map { $0["hookEvent"] as? String } == ["PreToolUse", "SessionEnd", "SessionEnd", "SessionEnd"])
+        #expect(lines.map { $0["result"] as? String } == ["rewrote", "no_claims", "released", "ignored"])
+        #expect(lines[0]["agentId"] as? String == "a0000000000000001" && lines[0]["session"] as? String == Self.claudeSession)
+        #expect(lines[2]["claims"] as? Int == 2 && lines[2]["agent"] as? String == "claude-code")
+        #expect(lines.allSatisfy { $0["seconds"] is Double && $0["pid"] is Int })
+        #expect(try world.readState().claims.isEmpty)
+    }
+
     @Test func garbageOnStdinExitsZeroWithNoOutput() throws {
         let world = try W()
         var garbage = Data(count: 10 << 20)
