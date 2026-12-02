@@ -102,11 +102,14 @@ import Testing
         held.release()
     }
 
+    /// The holder lets go on a thread of its own, not on a Dispatch queue: on a loaded CI runner
+    /// the shared pool can be busy past the deadline, and the waiter would time out.
     @Test func waiterGetsTheLockWhenTheHolderLetsGo() throws {
         let (home, file) = try Self.lockFile()
         defer { withExtendedLifetime(home) {} }
         let other = try Self.lockElsewhere(file)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
+        Thread.detachNewThread {
+            usleep(200_000)
             flock(other, LOCK_UN)
             close(other)
         }
