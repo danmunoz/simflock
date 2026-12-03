@@ -45,19 +45,40 @@ public enum AgentRewrite {
         return String(decoding: bytes, as: UTF8.self)
     }
 
-    /// Where `--agent` goes in `command`, or nil when it is not a simflock command to rewrite.
-    static func insertionOffset(_ command: ShellLine.Command) -> Int? {
+    /// True when `command` runs `simflock claim` in any of its simple commands, as the rewrite
+    /// reads them (wrappers included). Unlike `rewrite`, a compound line counts: nothing is
+    /// inserted, the caller only changes the tool call around it.
+    public static func runsClaim(_ command: String) -> Bool {
+        guard let line = ShellLine(command) else { return false }
+        return line.commands.contains { simflockSubcommand($0, afterReservedWords: true)?.name == "claim" }
+    }
+
+    /// The simflock subcommand a simple command runs, with the index of its word, or nil.
+    /// `afterReservedWords` reads past leading reserved words (`then`, `do`, `!`, …) first.
+    static func simflockSubcommand(
+        _ command: ShellLine.Command, afterReservedWords: Bool = false
+    ) -> (name: String, index: Int)? {
         let words = command.words
-        var index = words.firstIndex { !$0.isAssignment } ?? words.endIndex
+        var start = words.startIndex
+        while afterReservedWords, start < words.endIndex, !words[start].quoted, reservedWords.contains(words[start].value) {
+            start += 1
+        }
+        var index = words[start...].firstIndex { !$0.isAssignment } ?? words.endIndex
         for wrapper in wrappers where words[index...].map(\.value).starts(with: wrapper) {
             index += wrapper.count
             break
         }
         guard index + 1 < words.count, !words[index].unquotedGlob, words[index].raw.first != UInt8(ascii: "~"),
-              isSimflock(words[index].value),
-              subcommands.contains(words[index + 1].value)
+              isSimflock(words[index].value)
         else { return nil }
-        let arguments = words[(index + 2)...].map(\.value)
+        return (words[index + 1].value, index + 1)
+    }
+
+    /// Where `--agent` goes in `command`, or nil when it is not a simflock command to rewrite.
+    static func insertionOffset(_ command: ShellLine.Command) -> Int? {
+        let words = command.words
+        guard let (name, index) = simflockSubcommand(command), subcommands.contains(name) else { return nil }
+        let arguments = words[(index + 1)...].map(\.value)
         guard !arguments.contains(where: { $0 == "--" || $0 == "--agent" || $0.hasPrefix("--agent=") }) else { return nil }
         return words[words.count - 1].end
     }

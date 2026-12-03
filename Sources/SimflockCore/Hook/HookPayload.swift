@@ -27,8 +27,15 @@ public enum HookPayload {
         }
     }
 
+    /// The tool-call timeout a `simflock claim` call gets, in milliseconds: Claude Code's
+    /// maximum by default. A claim can take minutes on a slow Mac; past its timeout the call
+    /// moves to the background (spike B2), and the agent waits for it there instead.
+    public static let claimTimeoutMilliseconds = 600_000
+
     /// Claude Code's PreToolUse of a Bash call whose command runs simflock: the command with
-    /// `--agent <session_id>/<agent_id or main>`. Codex's PreToolUse (it has `turn_id`) gets
+    /// `--agent <session_id>/<agent_id or main>`, and for a `simflock claim` a `timeout` of
+    /// `claimTimeoutMilliseconds` when it had none or a shorter one (Claude Code caps it at its
+    /// `BASH_MAX_TIMEOUT_MS`; spike S4, 2026-12-02). Codex's PreToolUse (it has `turn_id`) gets
     /// nothing: Codex does not apply `updatedInput`, logs the hook as failed, and takes its
     /// identity from the environment.
     static func preToolUse(_ fields: Fields) -> HookDecision {
@@ -43,15 +50,34 @@ public enum HookPayload {
         case let .string(value)?: agentID = value
         default: return .nothing
         }
-        guard let argument = try? AgentArgument(session: session, agent: agentID),
-              let rewritten = AgentRewrite.rewrite(command, agent: argument)
-        else { return .nothing }
+        guard let argument = try? AgentArgument(session: session, agent: agentID) else { return .nothing }
+        let rewritten = AgentRewrite.rewrite(command, agent: argument)
+        let timeout = claimTimeout(input, command: command)
+        guard rewritten != nil || timeout != nil else { return .nothing }
         // The updated input replaces the whole tool input, so keep its other fields.
-        let updated = JSONValue.object(input.map { key, value in (key, key == "command" ? .string(rewritten) : value) })
+        var pairs = input.map { key, value in (key, key == "command" ? rewritten.map(JSONValue.string) ?? value : value) }
+        if let timeout {
+            pairs.removeAll { $0.0 == "timeout" }
+            pairs.append(("timeout", .int(timeout)))
+        }
+        let updated = JSONValue.object(pairs)
         let output = JSONValue.object([
             ("hookSpecificOutput", .object([("hookEventName", "PreToolUse"), ("updatedInput", updated)])),
         ])
         return .print(output.compact + "\n")
+    }
+
+    /// The timeout to set on a Bash call that runs `simflock claim`, or nil to leave the call's
+    /// own: one at or over `claimTimeoutMilliseconds`, or a call already in the background.
+    static func claimTimeout(_ input: [(String, JSONValue)], command: String) -> Int? {
+        let fields = Fields(input)
+        if case .bool(true)? = fields["run_in_background"] { return nil }
+        guard AgentRewrite.runsClaim(command) else { return nil }
+        switch fields["timeout"] {
+        case let .int(value)? where value >= claimTimeoutMilliseconds: return nil
+        case let .double(value)? where value >= Double(claimTimeoutMilliseconds): return nil
+        default: return claimTimeoutMilliseconds
+        }
     }
 
     /// SessionEnd of Claude Code or Codex: release the session's claims. Codex's background

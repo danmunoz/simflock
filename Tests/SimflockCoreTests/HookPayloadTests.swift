@@ -45,7 +45,44 @@ import Testing
         let input = try Self.answer(HookPayload.decide(Fixture.data("hooks/claude-pretooluse-main.json")))
         #expect(input["command"] as? String == "/Users/tester/bin/simflock claim app --agent c0de0001-0000-4000-8000-000000000001/main")
         #expect(input["description"] as? String == "Run simflock claim app (step 1)")
-        #expect(input.count == 2)
+        #expect(input["timeout"] as? Int == HookPayload.claimTimeoutMilliseconds)
+        #expect(input.count == 3)
+    }
+
+    /// A `simflock claim` call waits up to Claude Code's maximum rather than moving to the
+    /// background at the 120 s default; other simflock commands keep their timeout.
+    @Test(arguments: [
+        // (tool input timeout, run_in_background, command, expected timeout; nil: key absent)
+        (nil, false, "simflock claim base", 600_000),
+        (120_000, false, "simflock claim base", 600_000),
+        (900_000, false, "simflock claim base", 900_000),
+        (nil, false, "simflock claim base --agent s/main", 600_000),
+        (nil, false, "if true; then simflock claim base; fi", 600_000),
+        (nil, false, "rtk proxy simflock claim base", 600_000),
+        (nil, true, "simflock claim base", nil),
+        (nil, false, "simflock status", nil),
+        (nil, false, "simflock release --claim c-1", nil),
+        (nil, false, "echo simflock claim base", nil),
+    ] as [(Int?, Bool, String, Int?)])
+    func aClaimGetsTheLongTimeout(_ timeout: Int?, _ background: Bool, _ command: String, _ expected: Int?) throws {
+        var object = try Self.payload("claude-pretooluse-main")
+        var input: [String: Any] = ["command": command, "description": "d"]
+        if let timeout { input["timeout"] = timeout }
+        if background { input["run_in_background"] = true }
+        object["tool_input"] = input
+        let decision = try Self.decide(object)
+        if case .nothing = decision {
+            // Nothing to change: no rewrite, and the timeout stays as it was.
+            #expect(expected == timeout)
+            return
+        }
+        let answered = try Self.answer(decision)
+        #expect(answered["timeout"] as? Int == expected)
+        #expect(answered["description"] as? String == "d")
+        if command.contains("--agent") || command.hasPrefix("if ") {
+            // Nothing inserted: only the timeout changed.
+            #expect(answered["command"] as? String == command)
+        }
     }
 
     @Test func claudeSubagentGetsItsAgentID() throws {
