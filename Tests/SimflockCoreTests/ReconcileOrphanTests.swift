@@ -87,7 +87,7 @@ import Testing
         let up = P.reconcile(State(simulators: [record]), P.listings([P.listed(1, .booted)]))
         #expect(up.state.simulators.first?.busy == nil)
         #expect(up.state.simulators.first?.warmSince == P.now)
-        let late = P.reconcile(State(simulators: [P.record(1, busy: mark(.slim, secondsAgo: 120))]), P.listings([P.listed(1, .shutdown)]))
+        let late = P.reconcile(State(simulators: [P.record(1, busy: mark(.slim, secondsAgo: Timing.standard.slimGrace))]), P.listings([P.listed(1, .shutdown)]))
         #expect(late.state.simulators.first?.busy == nil)
     }
 
@@ -111,11 +111,11 @@ import Testing
 
     /// A killed reset or erase: its last `simctl` call may still run in its orphaned child, so
     /// the mark stays for its grace after that call began (the call's time limit, the kill grace
-    /// and a margin: 12 + 1 + 2 = 15 s for a reset, 20 + 1 + 2 = 23 s for an erase), then goes;
+    /// and a margin: 30 + 1 + 2 = 33 s for a reset, 45 + 1 + 2 = 48 s for an erase), then goes;
     /// `dirty` stays either way.
     @Test func aDeadResetOrEraseMarkStaysForItsGraceThenGoes() {
-        #expect(Timing.standard.resetGrace == 15 && Timing.standard.eraseGrace == 23)
-        for (step, grace) in [(BusyStep.reset, 15.0), (.erase, 23)] {
+        #expect(Timing.standard.resetGrace == 33 && Timing.standard.eraseGrace == 48)
+        for (step, grace) in [(BusyStep.reset, 33.0), (.erase, 48)] {
             var record = P.record(1, busy: mark(step, secondsAgo: grace - 1), dirty: true)
             let kept = P.reconcile(State(simulators: [record]), P.listings([P.listed(1, .booted)]))
             #expect(kept.state.simulators.first?.busy?.step == step, "\(step)")
@@ -128,12 +128,12 @@ import Testing
     }
 
     /// The clock was set back: a dead mark that started "in the future" would keep its orphan
-    /// grace for as long as the clock moved. Its start becomes now, so the grace ends 15 s later.
+    /// grace for as long as the clock moved. Its start becomes now, so the grace ends 33 s later.
     @Test func aDeadMarkStartedInTheFutureCountsItsGraceFromNow() {
         let record = P.record(1, busy: mark(.reset, secondsAgo: -3600), dirty: true)
         let first = P.reconcile(State(simulators: [record]), P.listings([P.listed(1, .booted)]))
         #expect(first.state.simulators.first?.busy?.started == P.now)
-        let later = P.reconcile(first.state, P.listings([P.listed(1, .booted)]), at: P.now.addingTimeInterval(15))
+        let later = P.reconcile(first.state, P.listings([P.listed(1, .booted)]), at: P.now.addingTimeInterval(33))
         #expect(later.state.simulators.first?.busy == nil)
         #expect(later.state.simulators.first?.dirty == true)
     }

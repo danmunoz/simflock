@@ -9,7 +9,9 @@ import Synchronization
 /// process. If the deadline passes first, the waiter thread is abandoned: it keeps the
 /// descriptor, and when it gets the lock later it unlocks and closes it at once.
 public struct StateLock: Sendable {
-    public static let defaultDeadline = 30.0
+    /// Twice `Simctl.listingTimeout`: every command lists the simulators under the lock, so a
+    /// waiter outlasts one holder whose listing runs to its limit, and most of a second.
+    public static let defaultDeadline = 2 * Simctl.listingTimeout
 
     public let file: URL
     public let deadline: Double

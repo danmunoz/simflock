@@ -167,7 +167,8 @@ import Testing
 
     @Test func slowListingGivesSimctlTimeoutWithNext() throws {
         let world = try W()
-        try world.backend.control(delay: ["list-devices": 20])
+        // Past `Simctl.listingTimeout` (30 s).
+        try world.backend.control(delay: ["list-devices": 40])
         let result = try world.run(["status", "--human"], timeout: 90)
         #expect(result.status == 10)
         let object = try SimflockBinary.errorObject(result)

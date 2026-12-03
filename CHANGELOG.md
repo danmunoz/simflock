@@ -24,6 +24,10 @@ First public version, in development (0.1.0-dev).
   `setup --remove` first.
 - Time limits on `simctl create`, `boot`, `bootstatus` and SimSlim's `on` and `verify`, so a hung
   call cannot hold a prepare slot.
+  They are hang guards set for a slow Mac (a security scanner made slims take up to 202 s):
+  SimSlim gets its own `--boot-timeout 600s` and `--spawn-timeout 120s`, which catch a stalled
+  slim, under simflock's 660 s backstop; a listing may take 30 s, a reset call 30 s, a shutdown
+  45 s, a boot 600 s, and a command waits up to 60 s for the lock.
 - A SimSlim version check before each `simslim on`: only 0.15.x is used.
 - `"trace": true` in the config file writes a development trace, `trace.jsonl`, in the state folder,
   for every simflock process: agent commands, hooks and a terminal. Off by default.

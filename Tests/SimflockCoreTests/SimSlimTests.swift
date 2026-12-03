@@ -81,8 +81,11 @@ import Testing
         try simslim.on(udid: Self.udid, profile: Self.profile)
         let request = try #require(runner.requests.last)
         #expect(request.executable.path == Self.simslimPath)
-        #expect(request.arguments == ["on", Self.udid, "--profile", "/tmp/simflock-profiles/base.json"])
-        #expect(request.timeout == 300)
+        #expect(request.arguments == [
+            "on", Self.udid, "--profile", "/tmp/simflock-profiles/base.json", "--boot-timeout", "600s", "--spawn-timeout", "120s",
+        ])
+        // A backstop over SimSlim's own boot limit, which it passes explicitly.
+        #expect(request.timeout == 660)
         // SimSlim runs simctl children: a timeout ends its whole group.
         #expect(request.killScope == .processGroup)
     }
@@ -120,7 +123,7 @@ import Testing
         let (slow, runner) = make(verify: ProcessResult(status: SIGTERM, signaled: true, timedOut: true))
         #expect(throws: Thrown(.prepareFailed)) { try catchID { try slow.on(udid: Self.udid, profile: Self.profile) } }
         #expect(throws: Thrown(.prepareFailed)) { try catchID { try slow.verify(udid: Self.udid, profile: Self.profile) } }
-        #expect(runner.requests.filter { $0.arguments != ["--version"] }.map(\.timeout) == [300, 60])
+        #expect(runner.requests.filter { $0.arguments != ["--version"] }.map(\.timeout) == [660, 60])
     }
 
     /// `simslim on` stopped by a signal from outside leaves the simulator untouched or

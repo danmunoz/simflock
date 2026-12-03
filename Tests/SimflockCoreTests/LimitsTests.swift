@@ -39,7 +39,7 @@ import Testing
         let listings = Pool.listings([Pool.listed(1, .shutdown)])
         let within = Reconcile.run(orphan, listings: listings, processes: Pool.table(), now: Pool.now, me: ProcessRef(Pool.me))
         #expect(PoolLimits.prepares(in: within.state) == 1)
-        let past = Reconcile.run(orphan, listings: listings, processes: Pool.table(), now: Pool.now.addingTimeInterval(111), me: ProcessRef(Pool.me))
+        let past = Reconcile.run(orphan, listings: listings, processes: Pool.table(), now: Pool.now.addingTimeInterval(Timing.standard.slimGrace - 9), me: ProcessRef(Pool.me))
         #expect(PoolLimits.prepares(in: past.state) == 0)
     }
 
@@ -325,8 +325,8 @@ import Testing
         let listings = Pool.listings([Pool.listed(1, .shutdown)])
         let within = Pool.reconcile(state, listings)
         #expect(within.state.simulators.first?.busy?.step == .evict)
-        #expect(Timing.standard.evictGrace == 23)
-        let past = Pool.reconcile(state, listings, at: Pool.now.addingTimeInterval(14))
+        #expect(Timing.standard.evictGrace == 48)
+        let past = Pool.reconcile(state, listings, at: Pool.now.addingTimeInterval(39))
         #expect(past.state.simulators.first?.busy == nil && past.state.simulators.first?.isEvicting == false)
         #expect(PoolLimits.prepares(in: past.state) == 0)
         // A start in the future (the clock set back) counts from now: no longer grace.

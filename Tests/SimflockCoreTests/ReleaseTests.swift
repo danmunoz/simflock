@@ -116,25 +116,25 @@ import Testing
         #expect(result.released.first?.work == "none" && bench.events().last?["work"] as? String == "none")
     }
 
-    /// A wedged simulator cannot hang a release: each reset call has a time limit (12 s), and a
+    /// A wedged simulator cannot hang a release: each reset call has a time limit (30 s), and a
     /// call past it is a failed reset: the mark cleared, `dirty` kept, the event says why.
     @Test func aHangingResetCallEndsTheResetAsFailed() throws {
         let (bench, claim) = try claimed()
         bench.sims.hanging.withLock { $0 = ["simctl ui"] }
         let result = try bench.release(ReleaseArguments(agent: "s1/main"))
         #expect(result.released.map(\.work) == ["reset"])
-        #expect(bench.sims.timeouts.withLock { $0 }["simctl ui"] == 12)
-        #expect(bench.sims.timeouts.withLock { $0 }["simctl listapps"] == 12)
+        #expect(bench.sims.timeouts.withLock { $0 }["simctl ui"] == 30)
+        #expect(bench.sims.timeouts.withLock { $0 }["simctl listapps"] == 30)
         let record = try #require(try bench.state().simulators.first { $0.udid == claim.udid })
         #expect(record.dirty && record.busy == nil)
         let event = try #require(bench.events().last)
-        #expect(event["result"] as? String == "failed" && (event["message"] as? String)?.contains("took more than 12 s") == true)
+        #expect(event["result"] as? String == "failed" && (event["message"] as? String)?.contains("took more than 30 s") == true)
     }
 
     @Test func shutdownAndEraseHaveTheirOwnTimeLimits() throws {
         let (bench, _) = try claimed()
         _ = try bench.release(ReleaseArguments(shutdown: true, agent: "s1/main"))
-        #expect(bench.sims.timeouts.withLock { $0 }["simctl shutdown"] == 20)
+        #expect(bench.sims.timeouts.withLock { $0 }["simctl shutdown"] == 45)
         _ = try bench.claim(ClaimArguments(erase: true))
         #expect(bench.sims.timeouts.withLock { $0 }["simctl erase"] == 20)
         bench.sims.hanging.withLock { $0 = ["simctl shutdown"] }

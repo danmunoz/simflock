@@ -12,17 +12,18 @@ public struct Timing: Sendable, Equatable {
     /// How long a dead `create` mark stays while no simulator has its name: `simctl create`
     /// takes about a second.
     public var createGrace: Double = 30
-    /// How long a dead `slim` mark stays while its simulator is not up: `simslim on` takes 23 to
-    /// 75 s.
-    public var slimGrace: Double = 120
+    /// How long a dead `slim` mark stays while its simulator is not up: an orphaned `simslim on`
+    /// runs until SimSlim's own boot limit ends it, so that limit plus the kill grace and margin.
+    public var slimGrace: Double = Timing.simslimBootLimit + Timing.killGrace + Timing.graceMargin
     /// How long a name-only record past its create grace keeps its name reserved, counted from
     /// its mark's start: an orphaned `simctl create` that finishes within it is adopted.
     public var reservation: Double = 3600
     /// The time limit of each reset call (`listapps`, `spawn … launchctl list`, `terminate`, a
-    /// setting): one takes 0.1 to 1.6 s; an idle `terminate` took 11 s.
-    public var resetCallTimeout: Double = 12
-    /// The time limit of `simctl shutdown`: 2.5 to 3.5 s measured.
-    public var shutdownTimeout: Double = 20
+    /// setting): one takes 0.1 to 1.6 s; an idle `terminate` took 11 s; 6.2 s on a Mac slowed by
+    /// a security scanner (2026-12-02). Limits are hang guards, set well above the slowest seen.
+    public var resetCallTimeout: Double = 30
+    /// The time limit of `simctl shutdown`: 2.5 to 3.5 s measured; 10.7 s on a slowed Mac.
+    public var shutdownTimeout: Double = 45
     /// The time limit of `simctl erase`: 0.3 s measured.
     public var eraseTimeout: Double = 20
     /// The time limit of `simctl delete` (an eviction): 0.14 to 0.17 s idle, not yet
@@ -31,10 +32,13 @@ public struct Timing: Sendable, Equatable {
     public var deleteTimeout: Double = 20
     /// The time limit of `simctl create`: about a second measured.
     public var createTimeout: Double = 120
-    /// The time limit of `simctl boot` and of `simctl bootstatus -b`, each.
-    public var bootTimeout: Double = 300
-    /// The time limit of `simslim on`: 23 to 75 s measured.
-    public var slimTimeout: Double = 300
+    /// The time limit of `simctl boot` and of `simctl bootstatus -b`, each: `bootstatus` took up
+    /// to 115 s on a slowed Mac. The same as SimSlim's boot limit.
+    public var bootTimeout: Double = Timing.simslimBootLimit
+    /// The time limit of `simslim on`: a backstop over SimSlim's own limits
+    /// (`simslimBootLimit`, `simslimSpawnLimit`), which judge a stall; 23 to 75 s measured idle,
+    /// 82 to 202 s on a Mac slowed by a security scanner.
+    public var slimTimeout: Double = Timing.simslimBootLimit + 60
     /// The time limit of `simslim verify`.
     public var verifyTimeout: Double = 60
     /// How long the SessionEnd hook waits for the state lock. Short: the agent may be exiting, and
@@ -42,6 +46,12 @@ public struct Timing: Sendable, Equatable {
     public var hookLockDeadline: Double = 5
     /// Test-only: replaces the three derived graces below (`resetGrace` in `SIMFLOCK_TIMING`).
     public var graceOverride: Double?
+
+    /// SimSlim's `--boot-timeout`: the most `simslim on` may take to boot and reconfigure.
+    public static let simslimBootLimit = 600.0
+    /// SimSlim's `--spawn-timeout`: the most one `launchctl` transition inside the simulator may
+    /// take. A slim that stops making progress fails at this limit, not at the boot limit.
+    public static let simslimSpawnLimit = 120.0
 
     /// What a timed-out call gets between SIGTERM and SIGKILL (`FoundationProcessRunner`).
     public static let killGrace = 1.0

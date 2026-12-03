@@ -30,7 +30,7 @@ import Testing
         let request = try #require(runner.requests.first)
         #expect(request.executable.path == "/usr/bin/xcrun")
         #expect(request.arguments == ["simctl", "list", "-j", "devices"])
-        #expect(request.timeout == 15)
+        #expect(request.timeout == Simctl.listingTimeout)
         // The timeout kills simctl only, never an `xcodebuild -runFirstLaunch` its script started.
         #expect(request.killScope == .child)
         // Inherits simflock's environment: the caller's DEVELOPER_DIR, never one simflock sets.
@@ -69,7 +69,7 @@ import Testing
         let (simctl, runner) = make { _ in Self.output("simctl/devices-testing-clones.json", stderr: stderr) }
         let listing = try simctl.listDevices(.testing)
         #expect(runner.requests.first?.arguments == ["simctl", "--set", "testing", "list", "-j", "devices"])
-        #expect(runner.requests.first?.timeout == 15)
+        #expect(runner.requests.first?.timeout == Simctl.listingTimeout)
         #expect(listing.set == .testing)
         let clones = listing.simulators.compactMap { $0.cloneOf.map { "\($0.number) \($0.destination)" } }
         #expect(clones == ["1 simflock base 1", "2 simflock base 1", "1 iPhone 17"])
@@ -144,7 +144,7 @@ import Testing
         #expect(runner.requests.map(\.arguments) == [
             ["simctl", "list", "-j", "devicetypes"], ["simctl", "list", "-j", "runtimes"],
         ])
-        #expect(runner.requests.allSatisfy { $0.timeout == 15 })
+        #expect(runner.requests.allSatisfy { $0.timeout == Simctl.listingTimeout })
         #expect(catalog.deviceTypes.count == 133)
         #expect(catalog.runtimes.count == 2)
     }
@@ -223,7 +223,7 @@ import Testing
         #expect(throws: Thrown(.internal)) { try catchID { try simctl.create(name: "n", deviceType: "t", runtime: "r") } }
         #expect(throws: Thrown(.internal)) { try catchID { try simctl.boot(Self.udid) } }
         #expect(throws: Thrown(.internal)) { try catchID { try simctl.bootstatus(Self.udid) } }
-        #expect(runner.requests.map(\.timeout) == [120, 300, 300])
+        #expect(runner.requests.map(\.timeout) == [120, 600, 600])
     }
 
     @Test func createWithAnUnknownRuntimeIsSetupAndOtherFailuresArePrepareFailed() {

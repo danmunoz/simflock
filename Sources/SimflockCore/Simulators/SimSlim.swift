@@ -84,17 +84,26 @@ public struct SimSlim: Sendable {
         try located.get().executable
     }
 
+    /// SimSlim's own limits go explicitly, so they hold whatever its default or the
+    /// environment's `SIMSLIM_BOOT_TIMEOUT` and `SIMSLIM_SPAWN_TIMEOUT` say: its spawn limit
+    /// catches a stalled slim, and simflock's `callTimeouts.slim` is only a backstop over them.
     static func onArguments(udid: String, profile: URL) -> [String] {
-        ["on", udid, "--profile", profile.path(percentEncoded: false)]
+        [
+            "on", udid, "--profile", profile.path(percentEncoded: false),
+            "--boot-timeout", duration(Timing.simslimBootLimit), "--spawn-timeout", duration(Timing.simslimSpawnLimit),
+        ]
     }
+
+    /// Whole seconds, as SimSlim's Go durations read them: `600s`.
+    static func duration(_ seconds: Double) -> String { "\(Int(seconds.rounded()))s" }
 
     static func verifyArguments(udid: String, profile: URL) -> [String] {
         ["verify", udid, "--json", "--profile", profile.path(percentEncoded: false)]
     }
 
     /// `simslim on <udid> --profile <file>`, without `--preserve-boot-state`: writes the overrides
-    /// while the simulator is off, then boots it slim, leaving it booted. A failure, or a run past
-    /// `callTimeouts.slim`, is `prepare_failed`. A run ended by someone else's signal is
+    /// while the simulator is off, then boots it slim, leaving it booted. A failure (SimSlim's own
+    /// boot or spawn limit included), or a run past `callTimeouts.slim`, is `prepare_failed`. A run ended by someone else's signal is
     /// `preparing` instead: the simulator is left untouched or slim, and the same `claim` again
     /// continues the prepare.
     public func on(udid: String, profile: URL) throws(SimflockError) {

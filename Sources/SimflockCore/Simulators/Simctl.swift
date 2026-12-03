@@ -12,8 +12,10 @@ public struct Simctl: Sendable {
     /// Replaces the `simctl` command with an executable called with simctl's own arguments.
     /// Test-only: the tests point it at `simflock-fakesim`.
     public static let overrideVariable = "SIMFLOCK_SIMCTL"
-    /// A listing past this many seconds is `simctl_timeout`.
-    public static let listingTimeout = 15.0
+    /// A listing past this many seconds is `simctl_timeout`. A hang guard: listings took up to
+    /// 10.1 s on a Mac slowed by a security scanner (2026-12-02). `StateLock.defaultDeadline`
+    /// stays at twice this, since a listing runs under the lock.
+    public static let listingTimeout = 30.0
     static let xcrun = URL(filePath: "/usr/bin/xcrun")
 
     let tool: SimulatorTool
