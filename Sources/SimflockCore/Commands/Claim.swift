@@ -147,10 +147,16 @@ public enum ClaimCommand {
             let pressure = dependencies.memoryPressure()
             let decision = try skeleton.run { state, events, actions, context in
                 wait.observe(context.now)
-                return ClaimPlanner(
+                let decision = ClaimPlanner(
                     request: request, context: context, wait: wait, limits: limits, pressure: pressure, random: random,
                     avoid: avoid
                 ).decide(&state, &events, &actions)
+                // A claim that got a simulator, or work that brings one up, waits no more.
+                switch decision {
+                case .deliver, .work: Waiters.remove(request.key, from: &state)
+                case .wait, .fail: break
+                }
+                return decision
             }
             switch decision {
             case let .deliver(delivery):

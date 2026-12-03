@@ -13,7 +13,8 @@ import Foundation
 ///
 /// Each dropped claim leaves its simulator `dirty` with `lastReleased` now. A booted one is marked
 /// `busy` (step `reset`, or `shutdown` with `--shutdown`) for work after the unlock; one that is
-/// not booted keeps `dirty`. One already `busy` is its own claimant resuming it: that claim finds
+/// not booted keeps `dirty`, and so does one released while a claim waits for room (work
+/// `deferred`: its reset falls to whoever claims it next). One already `busy` is its own claimant resuming it: that claim finds
 /// its claim gone when it delivers and starts over, resetting the simulator first.
 struct ReleasePlanner {
     let selector: ReleaseSelector
@@ -123,7 +124,7 @@ struct ReleasePlanner {
     }
 
     /// Marks the released simulator for its reset or shutdown, if any; returns which (`reset`,
-    /// `shutdown`, `none`).
+    /// `shutdown`, `deferred` for a reset left to the next claimant, `none`).
     private func plan(
         _ index: Int, claim: ClaimRecord, name: String, _ state: inout State, _ events: inout [Event],
         _ actions: inout [PostUnlockAction]
@@ -149,6 +150,10 @@ struct ReleasePlanner {
         state.simulators[index].warmSince = now
         // Still booting: no reset can run yet; it stays `dirty` for the next claimant.
         guard listed == .booted else { return "none" }
+        // A claim is waiting for room: leave the simulator warm and `dirty` for it, so its next
+        // pass can shut it down at once (or take it, resetting it first) rather than wait out
+        // the reset (`Waiters`).
+        if state.waiters?.isEmpty == false { return "deferred" }
         state.simulators[index].busy = BusyMark(
             owner: context.me, step: .reset, prepare: false, started: now, releasedKey: claim.key
         )

@@ -177,11 +177,11 @@ extension ClaimPlanner {
             return refuse(Dedicated.runtimeMissing(record, missing, project: dedicated.project), &events)
         }
         if let why = Dedicated.unavailable(record, state: state, listed: entry, context: context) {
-            return waitOrFail(.dedicated(name: record.name, why: why), state, &events)
+            return waitOrFail(.dedicated(name: record.name, why: why), &state, &events)
         }
         switch take(index, listed: entry?.state ?? .shutdown, &state, &events) {
         case let .decided(decision): return decision
-        case let .blocked(blocker): return waitOrFail(blocker, state, &events)
+        case let .blocked(blocker): return waitOrFail(blocker, &state, &events)
         }
     }
 
@@ -211,7 +211,7 @@ extension ClaimPlanner {
         let overBudget: OverBudget?
         switch check(state).admit(prepare: true, addGB: Budget.cost(of: kind.set), keepUp: avoid.shutdowns) {
         case let .blocked(blocker):
-            return waitOrFail(blocker, state, &events)
+            return waitOrFail(blocker, &state, &events)
         case let .go(shutdowns, over):
             targets = LimitCheck.shutDown(shutdowns, &state, &events, context: context)
             overBudget = over

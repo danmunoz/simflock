@@ -59,7 +59,7 @@ enum ClaimDecision: Sendable {
 }
 
 /// The claim's first pass under the lock. It changes `state` and `events` only for what it
-/// decides; a decision to wait changes nothing.
+/// decides; a decision to wait changes nothing but the claim's `Waiters` entry.
 ///
 /// In order: wait for the same key in progress (`preparing` when the wait is over); resume this
 /// key's claim (`usage` when its stored owner is another live agent process); take a free
@@ -115,7 +115,7 @@ struct ClaimPlanner {
             case let .blocked(blocker): blocked = blocked ?? blocker
             }
         }
-        if let blocked { return waitOrFail(blocked, state, &events) }
+        if let blocked { return waitOrFail(blocked, &state, &events) }
         return create(&state, &events, listed: listed)
     }
 
@@ -173,12 +173,12 @@ struct ClaimPlanner {
                 && record.set == request.kind.set && record.deviceType == request.kind.deviceType
                 && record.runtime == request.kind.runtime
         }) {
-            return waitOrFail(.resetting(name: resetting.name), state, &events)
+            return waitOrFail(.resetting(name: resetting.name), &state, &events)
         }
         var victim: Int?
         if atCap {
             victim = Eviction.victim(in: state, listed: listed, prefer: avoid.resets, avoid: avoid.evictions)
-            guard victim != nil else { return waitOrFail(.count, state, &events) }
+            guard victim != nil else { return waitOrFail(.count, &state, &events) }
         }
         let freed = victim.flatMap { index -> Double? in
             guard let udid = state.simulators[index].udid, listed[udid]?.state.isRunning == true else { return nil }
@@ -189,7 +189,7 @@ struct ClaimPlanner {
         let overBudget: OverBudget?
         switch check(state).admit(prepare: true, addGB: cost, freedGB: freed, keep: victim.map { [$0] } ?? [], keepUp: avoid.shutdowns) {
         case let .blocked(blocker):
-            return waitOrFail(blocker, state, &events)
+            return waitOrFail(blocker, &state, &events)
         case let .go(shutdowns, over):
             targets = LimitCheck.shutDown(shutdowns, &state, &events, context: context)
             overBudget = over
@@ -238,12 +238,15 @@ struct ClaimPlanner {
         listed.isRunning ? 0 : Budget.cost(of: request.kind.set)
     }
 
-    /// Waits while the claim's wait lasts, then fails as the blocker says.
-    func waitOrFail(_ blocker: Blocker, _ state: State, _ events: inout [Event]) -> ClaimDecision {
+    /// Waits while the claim's wait lasts, then fails as the blocker says. A limit that waits for
+    /// room records this claim as a waiter first (`Waiters`), on every pass and on the refusal.
+    func waitOrFail(_ blocker: Blocker, _ state: inout State, _ events: inout [Event]) -> ClaimDecision {
+        Waiters.note(blocker, key: key, now: context.now, in: &state)
         guard wait.isOver else { return .wait }
+        let roomComing = Waiters.name(blocker) != nil ? Waiters.roomComing(state, processes: context.processes) : nil
         return refuse(LimitError.afterWait(
             blocker, state: state, listings: context.listings, limits: limits, request: request, now: context.now,
-            waited: wait.seconds, processes: context.processes
+            waited: wait.seconds, processes: context.processes, roomComing: roomComing
         ), &events)
     }
 
@@ -331,7 +334,7 @@ struct ClaimPlanner {
                 targets = LimitCheck.shutDown(shutdowns, &state, &events, context: context)
                 overBudget = over
             case let .blocked(blocker):
-                return waitOrFail(blocker, state, &events)
+                return waitOrFail(blocker, &state, &events)
             }
         }
         claim.leaseEnd = ClaimTiming.leaseEnd(from: now)

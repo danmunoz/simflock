@@ -204,6 +204,26 @@ public struct ClaimRecord: Codable, Sendable, Hashable {
     }
 }
 
+/// A claim that found no room: blocked on the memory budget, `maxSimulators` or memory pressure.
+/// A `release` that sees one leaves its simulator for it instead of resetting it first
+/// (`Waiters`). Kept while the claim, or the agent's retries of it, keep coming back.
+public struct Waiter: Codable, Sendable, Hashable {
+    public var key: ClaimKey
+    /// The limit that held it last: `budget`, `count` or `pressure`.
+    public var blocker: String
+    /// Its first blocked pass.
+    public var since: Date
+    /// Its latest blocked pass, refreshed at most every `Waiters.refresh`.
+    public var lastSeen: Date
+
+    public init(key: ClaimKey, blocker: String, since: Date, lastSeen: Date) {
+        self.key = key
+        self.blocker = blocker
+        self.since = since
+        self.lastSeen = lastSeen
+    }
+}
+
 /// The whole of `state.json`.
 public struct State: Codable, Sendable, Hashable {
     /// The only format this simflock reads and writes.
@@ -212,11 +232,15 @@ public struct State: Codable, Sendable, Hashable {
     public var version: Int
     public var simulators: [SimulatorRecord]
     public var claims: [ClaimRecord]
+    /// Claims waiting for room, oldest first; absent when none. Optional so the format stays
+    /// version 1: an older simflock reads a state that has it and drops it on its next write.
+    public var waiters: [Waiter]?
 
-    public init(simulators: [SimulatorRecord] = [], claims: [ClaimRecord] = []) {
+    public init(simulators: [SimulatorRecord] = [], claims: [ClaimRecord] = [], waiters: [Waiter]? = nil) {
         self.version = Self.currentVersion
         self.simulators = simulators
         self.claims = claims
+        self.waiters = waiters
     }
 }
 

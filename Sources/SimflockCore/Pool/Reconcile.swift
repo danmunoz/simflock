@@ -76,6 +76,7 @@ public enum Reconcile {
         pass.clearDeadBusyMarks()
         pass.dropEndedClaims()
         pass.trackWarm()
+        Waiters.expire(&pass.state, now: now)
         return ReconcileOutcome(state: pass.state, events: pass.events, actions: pass.actions)
     }
 

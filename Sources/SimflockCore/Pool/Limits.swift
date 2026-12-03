@@ -251,7 +251,26 @@ enum LimitError {
     /// After the wait: `pool_busy` for the prepare limit, the count cap or a reset to wait for;
     /// `budget_full` for the ceiling; `memory_pressure` for the pressure gate. All `retry`, with
     /// `next` the same command and `holders`.
+    /// `roomComing` names a simulator a release is resetting: its room frees when the reset ends,
+    /// so the error says so and carries `roomComing`, and the skill does not count it as a try.
     static func afterWait(
+        _ blocker: Blocker, state: State, listings: Listings, limits: PoolLimits, request: ClaimRequest, now: Date, waited: Int,
+        processes: any ProcessTable, roomComing: String? = nil
+    ) -> SimflockError {
+        let error = afterWait(
+            blocker, state: state, listings: listings, limits: limits, request: request, now: now, waited: waited,
+            processes: processes
+        )
+        guard let roomComing else { return error }
+        return SimflockError(
+            error.id,
+            message: error.message + " A release is resetting \(roomComing); its room frees when that ends, in seconds: "
+                + "run the same command again now (this refusal is not one of the 3 tries).",
+            next: error.next, extras: error.extras + [("roomComing", .string(roomComing))]
+        )
+    }
+
+    private static func afterWait(
         _ blocker: Blocker, state: State, listings: Listings, limits: PoolLimits, request: ClaimRequest, now: Date, waited: Int,
         processes: any ProcessTable
     ) -> SimflockError {
