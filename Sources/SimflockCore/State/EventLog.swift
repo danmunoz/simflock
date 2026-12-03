@@ -3,7 +3,7 @@ import Foundation
 /// One change, as one line of `events.jsonl`.
 public struct Event: Sendable {
     public enum Kind: String, Sendable, CaseIterable {
-        case claim, resume, release, drop, boot, shutdown, create, delete, refusal, reset, erase, hook
+        case claim, resume, release, drop, boot, slim, shutdown, create, delete, refusal, reset, erase, hook
     }
 
     /// Keys every line owns; `fields` cannot replace them.

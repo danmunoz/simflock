@@ -42,7 +42,7 @@ import Testing
         #expect(state.claims.first?.key == world.key(identity: "s1/a1"))
         #expect(world.calls("create").count == 1 && world.calls("on").count == 1 && world.calls("verify").count == 1)
         let kinds = world.events().compactMap { $0["event"] as? String }
-        #expect(kinds == ["create", "claim"])
+        #expect(kinds == ["create", "slim", "claim"])
         let claimEvent = try #require(world.events().last)
         #expect(claimEvent["path"] as? String == "create" && claimEvent["preparesAtOnce"] as? Int == 1)
         #expect(claimEvent["slowestStep"] is String)

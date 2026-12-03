@@ -36,7 +36,7 @@ extension StatusReport {
                 ("preparing", .int(preparing)), ("prepareLimit", .int(PoolLimits.prepareLimit)),
             ])),
             ("olderRuntime", .array(olderRuntime.map(\.json))),
-        ])
+        ] + (slow.map { [("slow", $0.json)] } ?? []))
     }
 
     /// `status --human`: a table of simulators, a table of claims, then memory, disk and pool.
@@ -98,6 +98,13 @@ extension StatusReport {
                 ? "its runtime \(row.runtime) is not installed"
                 : "runtime \(row.runtime), newest \(row.newest ?? "-")"
             lines.append("Dedicated on an older runtime: \(row.name) (\(row.project)): \(what)")
+        }
+        if let slow {
+            lines.append("Slow: \(SlowReport.hint)")
+            if let median = slow.medianSlimSeconds { lines.append("  simslim on: median \(Self.gb(median)) s over \(slow.slimRuns) runs") }
+            for entry in slow.nearLimit {
+                lines.append("  \(entry.event) \(entry.name): \(Self.gb(entry.seconds)) s of \(Self.gb(entry.limitSeconds)) s at \(entry.time)")
+            }
         }
         return lines.joined(separator: "\n") + "\n"
     }

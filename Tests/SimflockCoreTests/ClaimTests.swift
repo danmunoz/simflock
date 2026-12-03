@@ -22,7 +22,7 @@ import Testing
         #expect(state.claims.map(\.key) == [bench.key()])
         #expect(state.claims.first?.owner == nil)
         #expect(state.claims.first?.leaseEnd == ClaimTiming.leaseEnd(from: bench.clock.now()))
-        #expect(bench.events().compactMap { $0["event"] as? String } == ["create", "claim"])
+        #expect(bench.events().compactMap { $0["event"] as? String } == ["create", "slim", "claim"])
         #expect(bench.events().last?["preparesAtOnce"] as? Int == 1)
     }
 
@@ -71,6 +71,9 @@ import Testing
         _ = try bench.claim()
         #expect(bench.sims.steps == ["simslim on", "simctl bootstatus", "simslim verify"])
         #expect(try bench.state().simulators.first?.slimmed == true)
+        let slim = bench.events().first { $0["event"] as? String == "slim" }
+        #expect(slim?["result"] as? String == "done" && slim?["udid"] as? String == device.udid)
+        #expect(slim?["name"] != nil && slim?["seconds"] != nil)
     }
 
     @Test func neverRecordedSlimButBootedSlimIsVerifiedNotSlimmedAgain() throws {

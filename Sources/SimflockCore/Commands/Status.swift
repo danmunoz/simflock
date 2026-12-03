@@ -19,7 +19,8 @@ public enum StatusCommand {
             return StatusReport(
                 snapshot: snapshot, catalog: catalog, config: config,
                 physicalMemoryBytes: dependencies.physicalMemoryBytes, freeDiskBytes: dependencies.freeDiskBytes(),
-                pressure: dependencies.memoryPressure()
+                pressure: dependencies.memoryPressure(),
+                slow: SlowReport.read(paths: dependencies.paths, now: snapshot.now, timing: dependencies.timing)
             )
         } catch {
             throw skeleton.withNext(error)
@@ -101,11 +102,14 @@ public struct StatusReport: Sendable {
     /// Prepares in flight (`PoolLimits.prepares`), against `PoolLimits.prepareLimit`.
     public var preparing: Int
     public var olderRuntime: [OlderRuntimeRow]
+    /// Set when the event log says simulator work is slow on this Mac.
+    public var slow: SlowReport?
 
     init(
         snapshot: StatusCommand.Snapshot, catalog: DeviceCatalog, config: Config, physicalMemoryBytes: UInt64,
-        freeDiskBytes: Int64?, pressure: MemoryPressure? = nil
+        freeDiskBytes: Int64?, pressure: MemoryPressure? = nil, slow: SlowReport? = nil
     ) {
+        self.slow = slow
         let state = snapshot.state
         let listed = Reconcile.index(snapshot.listings.devices)
         let claimByUDID = Dictionary(state.claims.map { ($0.udid, $0) }, uniquingKeysWith: { first, _ in first })

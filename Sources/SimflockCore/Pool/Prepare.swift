@@ -218,11 +218,30 @@ struct PrepareWork {
         if !timer.prepared { timer.preparesAtOnce = atOnce }
         timer.prepared = true
         timer.slimmed = true
-        try timer.time(.slim) {
-            try simslim.on(udid: udid, profile: profile)
-            try failedStep { try simctl.bootstatus(udid) }
+        do {
+            try timer.time(.slim) {
+                try simslim.on(udid: udid, profile: profile)
+                try failedStep { try simctl.bootstatus(udid) }
+            }
+        } catch {
+            // Best effort: the record may be gone, and the original failure is what counts.
+            let seconds = timer.last
+            try? onRecord(udid) { record, events in
+                events.append(slimEvent(udid, record.name, "failed", seconds))
+            }
+            throw error
         }
-        try recordSlimmed(udid)
+        let seconds = timer.last
+        try onRecord(udid) { record, events in
+            record.slimmed = true
+            events.append(slimEvent(udid, record.name, "done", seconds))
+        }
+    }
+
+    private func slimEvent(_ udid: String, _ name: String, _ result: String, _ seconds: Double) -> Event {
+        Event(.slim, fields: [
+            ("udid", .string(udid)), ("name", .string(name)), ("result", .string(result)), ("seconds", .double(seconds)),
+        ])
     }
 
     /// Writes step `slim`, `prepare` true and `slimmed` false in one pass under the lock. A mark

@@ -29,6 +29,8 @@ First public version, in development (0.1.0-dev).
   slim, under simflock's 660 s backstop; a listing may take 30 s, a reset call 30 s, a shutdown
   45 s, a boot 600 s, and a command waits up to 60 s for the lock.
 - A SimSlim version check before each `simslim on`: only 0.15.x is used.
+- A `slim` event in the event log for each `simslim on`, and a `slow` section in `status` when
+  the log shows a slow Mac, with a hint to exclude the simulator folders from a security scanner.
 - `simflock hook` gives a `simflock claim` Bash call a 10-minute timeout (Claude Code), so the
   agent waits for a slow claim instead of moving it to the background at 2 minutes.
 - `"trace": true` in the config file writes a development trace, `trace.jsonl`, in the state folder,

@@ -68,7 +68,7 @@ import Testing
         #expect(state.simulators.map(\.name).sorted() == ["simflock base 1", "simflock intelligence 2"])
         let delete = try #require(bench.events().first { $0["event"] as? String == "delete" })
         #expect(delete["udid"] as? String == old.udid && delete["reason"] as? String == "evict" && delete["result"] as? String == "deleted")
-        #expect(bench.events().compactMap { $0["event"] as? String } == ["delete", "create", "claim"])
+        #expect(bench.events().compactMap { $0["event"] as? String } == ["delete", "create", "slim", "claim"])
         #expect(bench.timeouts("simctl delete") == Timing.standard.deleteTimeout)
     }
 
