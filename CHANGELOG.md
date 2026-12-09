@@ -28,7 +28,10 @@ First public version, in development (0.1.0-dev).
 - `claim --app` matches bundle IDs ignoring case, and when no simulator has the app prints
   `projectApps` (after `appElsewhere`): the apps this project's simulators had, so a wrong ID can
   be corrected.
-- The agent skill in `skills/simflock/SKILL.md`.
+- The agent skill in `skills/simflock/SKILL.md`. It counts finishing the task as an exit path
+  (release before reporting, even if the session goes on), has a parent release a subagent that
+  stopped, failed or never reported back, and says to check a bundle ID that matched nothing
+  against `projectApps`.
 - `Scripts/install-local.sh` for installing from source. It copies the skill, and `--remove` runs
   `setup --remove` first.
 - Time limits on `simctl create`, `boot`, `bootstatus` and SimSlim's `on` and `verify`, so a hung
