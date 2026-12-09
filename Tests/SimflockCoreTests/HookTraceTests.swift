@@ -55,6 +55,11 @@ import Testing
         let none = try #require(try Self.fields(payload, sessionEnd: .noClaims))
         #expect(none["result"] as? String == "no_claims" && none["claims"] == nil && none["error"] == nil)
 
+        let reconciled = try #require(try Self.fields(payload, sessionEnd: .reconciled))
+        #expect(reconciled["result"] as? String == "reconciled" && reconciled["claims"] == nil && reconciled["error"] == nil)
+        let skipped = try #require(try Self.fields(payload, sessionEnd: .skipped("lock_timeout")))
+        #expect(skipped["result"] as? String == "skipped" && skipped["error"] as? String == "lock_timeout")
+
         let failed = try #require(try Self.fields(payload, sessionEnd: .failed("lock_timeout")))
         #expect(failed["result"] as? String == "failed" && failed["error"] as? String == "lock_timeout")
 

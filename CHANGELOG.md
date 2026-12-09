@@ -19,6 +19,12 @@ First public version, in development (0.1.0-dev).
   rule. `setup --remove` takes out what it wrote. A settings file that is a symbolic link stays one.
 - `init`: a project's `.simflock.json` (device, runtime, default set, name), with worktree support.
 - `hook`: Claude Code `PreToolUse` and `SessionEnd`, and Codex `SessionEnd`.
+- The `SessionEnd` hook also reconciles when another session's lease has lapsed or a warm simulator
+  is past its window. Its lockless peek of `state.json` decides, so a session with nothing of its
+  own and nothing overdue still takes no lock. A lapsed lease is now enforced at the next session
+  end of any agent, not only at the next simflock command, so a long test needs its hourly
+  renewal. The reconcile only try-locks (no waiting, so a burst of session ends cannot crowd out the one that holds claims); a held lock or a failed listing is a quiet skip. The trace's `hook` line has the
+  results `reconciled` and `skipped`.
 - The agent skill in `skills/simflock/SKILL.md`.
 - `Scripts/install-local.sh` for installing from source. It copies the skill, and `--remove` runs
   `setup --remove` first.

@@ -44,6 +44,10 @@ public struct Timing: Sendable, Equatable {
     /// How long the SessionEnd hook waits for the state lock. Short: the agent may be exiting, and
     /// claim owner's exit and the lease end the claims anyway.
     public var hookLockDeadline: Double = 5
+    /// How long the SessionEnd hook waits for the lock when it only reconciles what another
+    /// session left overdue: 0, a try-lock. A held lock means a process is already reconciling,
+    /// and a burst of session ends must not queue for it.
+    public var hookReconcileLockDeadline: Double = 0
     /// Test-only: replaces the three derived graces below (`resetGrace` in `SIMFLOCK_TIMING`).
     public var graceOverride: Double?
 
@@ -109,6 +113,7 @@ public struct Timing: Sendable, Equatable {
             case "slimTimeout": timing.slimTimeout = seconds
             case "verifyTimeout": timing.verifyTimeout = seconds
             case "hookLockDeadline": timing.hookLockDeadline = seconds
+            case "hookReconcileLockDeadline": timing.hookReconcileLockDeadline = seconds
             default: throw SimflockError(.setup, message: "\(overrideVariable) has an unknown key \"\(key)\".")
             }
         }

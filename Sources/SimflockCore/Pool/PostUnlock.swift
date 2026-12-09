@@ -21,7 +21,7 @@ public struct PostUnlockWork: Sendable {
         self.me = me
     }
 
-    /// Runs the shutdowns all at once (each within its 20 s limit, so they take as long as the
+    /// Runs the shutdowns all at once (each within its limit, `Timing.shutdownTimeout`, so they take as long as the
     /// slowest, not their sum), then the resets in order. A failure is logged, not thrown: the
     /// command's own result stands, and the next command tries again.
     public func run(_ actions: [PostUnlockAction]) {

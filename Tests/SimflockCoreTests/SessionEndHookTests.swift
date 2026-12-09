@@ -95,6 +95,119 @@ import Testing
         #expect(bench.sims.arguments.withLock { $0 }.isEmpty)
     }
 
+    /// The session has no claim, another's lease has lapsed: the ordinary reconcile drops it, with
+    /// no planner change and no `hook` event.
+    @Test func aSessionWithNoClaimsEndsAnotherSessionsLapsedLease() throws {
+        let (bench, udids) = try fourClaims()
+        bench.clock.advance(3 * 3600)
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .reconciled)
+        let state = try bench.state()
+        #expect(state.claims.isEmpty)
+        let drops = bench.events().filter { $0["event"] as? String == "drop" }
+        #expect(drops.count == 4 && drops.allSatisfy { $0["reason"] as? String == "lease" })
+        #expect(Set(drops.compactMap { $0["udid"] as? String }) == Set(udids.values))
+        #expect(!bench.events().contains { $0["event"] as? String == "hook" || $0["event"] as? String == "release" })
+    }
+
+    /// An idle warm simulator past its window is shut down by a session that holds nothing.
+    @Test func aSessionWithNoClaimsShutsDownAnExpiredWarmSimulator() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        var record = B.record(device)
+        record.warmSince = Pool.now.addingTimeInterval(-601)
+        try bench.write(State(simulators: [record]))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .codex) == .reconciled)
+        #expect(bench.sims.device(device.udid)?.state == .shutdown)
+        let shutdowns = bench.events().filter { $0["event"] as? String == "shutdown" }
+        #expect(shutdowns.first?["reason"] as? String == "warm_window")
+        #expect(try bench.state().simulators.first?.warmSince == nil)
+    }
+
+    /// Nothing overdue, one millisecond early: the same quiet return as without a peek result.
+    @Test func nothingOverdueTakesNoLockAndWritesNothing() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        var record = B.record(device)
+        record.warmSince = Pool.now.addingTimeInterval(-599.999)
+        var state = State(simulators: [record])
+        state.claims = [Pool.claim(2, leaseEnd: Pool.now.addingTimeInterval(0.001))]
+        try bench.write(state)
+        let file = URL(filePath: bench.scratch.path("home/state.json"))
+        let before = try Data(contentsOf: file)
+        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
+        held.release()
+        #expect(try Data(contentsOf: file) == before)
+        #expect(bench.events().isEmpty && bench.sims.arguments.withLock { $0 }.isEmpty)
+    }
+
+    /// Something overdue but the lock held: a try-lock, so a quiet skip at once, with no `hook`
+    /// event and nothing changed, however long the hook's own deadline is.
+    @Test func aHeldLockSkipsAnOpportunisticReconcileWithoutAnEvent() throws {
+        var (bench, _) = try fourClaims()
+        #expect(bench.timing.hookReconcileLockDeadline == 0)
+        bench.timing.hookLockDeadline = 3
+        bench.clock.advance(3 * 3600)
+        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        let began = Date()
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .skipped("lock_timeout"))
+        let waited = Date().timeIntervalSince(began)
+        held.release()
+        #expect(waited < 1.5, "waited \(waited) s")
+        #expect(try bench.state().claims.count == 4)
+        #expect(!bench.events().contains { $0["event"] as? String == "hook" })
+    }
+
+    /// A failed listing is a quiet skip too.
+    @Test func aFailedListingSkipsAnOpportunisticReconcileWithoutAnEvent() throws {
+        let (bench, _) = try fourClaims()
+        bench.clock.advance(3 * 3600)
+        let count = bench.events().count
+        bench.sims.failing.withLock { $0 = ["simctl list devices"] }
+        let outcome = SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode)
+        #expect(outcome == .skipped("internal"), "\(outcome)")
+        bench.sims.failing.withLock { $0 = [] }
+        #expect(try bench.state().claims.count == 4 && bench.events().count == count)
+    }
+
+    /// The owner is gone but the lease has not lapsed: the peek cannot see that, so nothing is
+    /// locked or written.
+    @Test func aGoneOwnerWithALiveLeaseIsNotOverdueToThePeek() throws {
+        let (bench, _) = try fourClaims()
+        bench.table.remove(pid: Pool.agent.pid)
+        let file = URL(filePath: bench.scratch.path("home/state.json"))
+        let before = try Data(contentsOf: file)
+        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
+        held.release()
+        #expect(try Data(contentsOf: file) == before)
+    }
+
+    /// A simulator already marked `busy(shutdown)` by a live process is not overdue and gets no
+    /// second shutdown.
+    @Test func aLiveShutdownMarkGetsNoSecondShutdown() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        var record = B.record(device)
+        record.warmSince = Pool.now.addingTimeInterval(-3600)
+        record.busy = Pool.busy(.shutdown, owner: Pool.agent)
+        try bench.write(State(simulators: [record]))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
+        #expect(bench.sims.steps.isEmpty && bench.events().isEmpty)
+    }
+
+    /// A dedicated simulator past its window is shut down like any other.
+    @Test func aDedicatedSimulatorPastItsWindowIsShutDownByTheReconcile() throws {
+        let device = DedicatedTests.device(9, .booted)
+        let bench = B([device])
+        var record = DedicatedTests.record(device)
+        record.warmSince = Pool.now.addingTimeInterval(-601)
+        try bench.write(State(simulators: [record]))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .reconciled)
+        #expect(bench.sims.device(device.udid)?.state == .shutdown)
+        #expect(try bench.state().simulators.first?.dedicatedProject == "checkout")
+    }
+
     /// A missing state folder, or a state file that does not read: nothing to release, and the
     /// hook creates nothing.
     @Test func noStateOrAnUnreadableOneIsNothingToDo() throws {

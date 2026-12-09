@@ -10,8 +10,10 @@ import Foundation
 public enum HookTrace {
     /// The line's fields for `payload`, or nil for a payload that gets no line. `sessionEnd` is
     /// what `SessionEndHook.run` returned for a `.sessionEnd` decision. `result` is `rewrote`
-    /// (PreToolUse), or for a SessionEnd `released` (with `claims`), `no_claims`, `failed` (with
-    /// `error`) or `ignored` (a payload of no known agent, or Codex's memory job). A SessionEnd
+    /// (PreToolUse), or for a SessionEnd `released` (with `claims`), `reconciled` (no claim of its
+    /// own, but the peek saw something overdue and a reconcile ran), `skipped` (that reconcile did
+    /// not run, with `error`; no `hook` event says so), `no_claims`, `failed` (with `error`) or
+    /// `ignored` (a payload of no known agent, or Codex's memory job). A SessionEnd
     /// line also carries the payload's `reason` (`clear`, `logout`, `other`, …) when it has one.
     public static func fields(
         payload: Data, decision: HookDecision, sessionEnd: SessionEndHook.Outcome? = nil, seconds: Double
@@ -32,6 +34,8 @@ public enum HookTrace {
             fields = [("hookEvent", "SessionEnd"), ("agent", .string(agent.rawValue)), ("session", session)]
             switch sessionEnd {
             case let .released(count)?: fields += [("result", "released"), ("claims", .int(count))]
+            case .reconciled?: fields.append(("result", "reconciled"))
+            case let .skipped(error)?: fields += [("result", "skipped"), ("error", .string(error))]
             case let .failed(error)?: fields += [("result", "failed"), ("error", .string(error))]
             case .noClaims?, nil: fields.append(("result", "no_claims"))
             }

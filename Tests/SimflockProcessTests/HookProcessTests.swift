@@ -1,6 +1,7 @@
 import Foundation
 import SimflockCore
 import SimflockTestSupport
+import Synchronization
 import Testing
 
 /// Tier 2: `simflock hook`, the built binary, fed the recorded payloads (scrubbed) on stdin,
@@ -112,6 +113,122 @@ import Testing
         #expect(world.callCount == start)
         holder.stop()
         #expect(try world.readState().claims.count == 1)
+    }
+
+    /// A SessionEnd of a session with no claim, while another session's lease has lapsed: the
+    /// hook runs the ordinary reconcile, which drops that claim (`drop`, `reason` `lease`).
+    @Test func sessionEndOfAnotherSessionEndsALapsedLease() throws {
+        let world = try W(config: Self.traceOn)
+        let udid = try world.createSimulator("simflock base 1", booted: true)
+        try world.writeState(State(
+            simulators: [W.record(udid: udid, name: "simflock base 1")],
+            claims: [ClaimRecord(
+                id: "c-00000001", key: ClaimKey(checkout: "/tmp/app", set: "base", identity: "s9/main"), udid: udid,
+                owner: W.liveOwner, leaseEnd: W.now(-60)
+            )]
+        ))
+        #expect(try Self.hook(world, Self.payload("claude-sessionend")).isEmpty)
+        let state = try world.readState()
+        #expect(state.claims.isEmpty)
+        let drops = world.events().filter { $0["event"] as? String == "drop" }
+        #expect(drops.map { $0["reason"] as? String } == ["lease"] && drops.first?["claimId"] as? String == "c-00000001")
+        #expect(!world.events().contains { $0["event"] as? String == "hook" })
+        #expect(Self.hookLines(world).map { $0["result"] as? String } == ["reconciled"])
+    }
+
+    /// The same, for a warm simulator past its window: it is shut down.
+    @Test func sessionEndOfASessionWithNoClaimsShutsDownAnExpiredWarmSimulator() throws {
+        let world = try W()
+        let udid = try world.createSimulator("simflock base 1", booted: true)
+        try world.writeState(State(simulators: [W.record(udid: udid, name: "simflock base 1", warmSince: W.now(-1200))]))
+        #expect(try Self.hook(world, Self.payload("claude-sessionend")).isEmpty)
+        #expect(try world.simulatorState(udid) == "Shutdown")
+        let shutdowns = world.events().filter { $0["event"] as? String == "shutdown" }
+        #expect(shutdowns.first?["reason"] as? String == "warm_window")
+        #expect(shutdowns.map { $0["result"] as? String } == ["started", "shut_down"])
+    }
+
+    /// Nothing overdue (a live claim, a fresh warm window): no lock file, no state write, no
+    /// event and no simulator call.
+    @Test func sessionEndWithNothingOverdueWritesAndCallsNothing() throws {
+        let world = try W(config: Self.traceOn)
+        let pool = try world.createSimulator("simflock base 1", booted: true)
+        let warm = try world.createSimulator("simflock base 2", booted: true)
+        try world.writeState(State(
+            simulators: [W.record(udid: pool, name: "simflock base 1"), W.record(udid: warm, name: "simflock base 2", warmSince: W.now(-60))],
+            claims: [ClaimRecord(
+                id: "c-00000001", key: ClaimKey(checkout: "/tmp/app", set: "base", identity: "s9/main"), udid: pool,
+                owner: W.liveOwner, leaseEnd: W.now(3600)
+            )]
+        ))
+        let before = try Data(contentsOf: world.stateFile)
+        let start = world.callCount
+        #expect(try Self.hook(world, Self.payload("claude-sessionend")).isEmpty)
+        #expect(try Data(contentsOf: world.stateFile) == before)
+        #expect(!FileManager.default.fileExists(atPath: world.home.url.appending(path: StateStore.lockFileName).path(percentEncoded: false)))
+        #expect(world.callCount == start && world.events().isEmpty)
+        #expect(Self.hookLines(world).map { $0["result"] as? String } == ["no_claims"])
+    }
+
+    /// Something overdue but the lock held by another process: the hook gives up at once (a try-lock), exit 0, nothing on stderr, no `hook` event, and the state is as it was.
+    @Test func sessionEndSkipsAnOpportunisticReconcileQuietlyOnAHeldLock() throws {
+        let world = try W(config: Self.traceOn)
+        let udid = try world.createSimulator("simflock base 1", booted: true)
+        try world.writeState(State(
+            simulators: [W.record(udid: udid, name: "simflock base 1")],
+            claims: [ClaimRecord(
+                id: "c-00000001", key: ClaimKey(checkout: "/tmp/app", set: "base", identity: "s9/main"), udid: udid,
+                owner: W.liveOwner, leaseEnd: W.now(-60)
+            )]
+        ))
+        let holder = try BackgroundHelper(["hold", "600"], home: world.home)
+        defer { holder.stop() }
+        #expect(holder.firstLine()?.hasPrefix("HELD") == true)
+        let began = Date()
+        let result = try world.run(["hook"], timeout: 30, input: Self.payload("claude-sessionend"))
+        #expect(result.status == 0 && result.stdout.isEmpty && result.stderr.isEmpty)
+        // A try-lock: well under the 5 s hook deadline.
+        #expect(Date().timeIntervalSince(began) < 4)
+        holder.stop()
+        #expect(try world.readState().claims.count == 1)
+        #expect(!world.events().contains { $0["event"] as? String == "hook" })
+        let lines = Self.hookLines(world)
+        #expect(lines.map { $0["result"] as? String } == ["skipped"] && lines.first?["error"] as? String == "lock_timeout")
+    }
+
+    /// An app quit: ten SessionEnds of sessions with no claim and one of a session with a claim,
+    /// all at once, with another session's lapsed claim in the state. The no-claim ones only
+    /// try-lock, so none queues against the one that releases: the lapsed claim is dropped
+    /// once, the session's claim is released, nothing fails.
+    @Test func aBurstOfSessionEndsDoesNotCrowdOutTheOneHoldingClaims() throws {
+        let world = try W()
+        let mine = try claim(world, "\(Self.claudeSession)/main")
+        let lapsed = try world.createSimulator("simflock base 2", booted: true)
+        var state = try world.readState()
+        state.simulators.append(W.record(udid: lapsed, name: "simflock base 2"))
+        state.claims.append(ClaimRecord(
+            id: "c-0000000a", key: ClaimKey(checkout: "/tmp/app", set: "base", identity: "s9/main"), udid: lapsed,
+            owner: W.liveOwner, leaseEnd: W.now(-60)
+        ))
+        try world.writeState(state)
+        let claimed = try Self.payload("claude-sessionend")
+        let others = try (1...10).map { try Self.payload("claude-sessionend", ["session_id": "burst-\($0)"]) }
+        let results = Mutex<[ProcessResult]>([])
+        let began = Date()
+        DispatchQueue.concurrentPerform(iterations: 11) { index in
+            guard let result = try? world.run(["hook"], timeout: 60, input: index == 0 ? claimed : others[index - 1]) else { return }
+            results.withLock { $0.append(result) }
+        }
+        let wall = Date().timeIntervalSince(began)
+        let all = results.withLock { $0 }
+        #expect(all.count == 11 && all.allSatisfy { $0.status == 0 && $0.stderr.isEmpty && $0.stdout.isEmpty })
+        #expect(wall < 5, "wall \(wall) s")
+        let after = try world.readState()
+        #expect(after.claims.isEmpty, "\(after.claims.map(\.id)) of \(mine)")
+        let events = world.events()
+        #expect(events.filter { $0["event"] as? String == "drop" && $0["reason"] as? String == "lease" }.count == 1)
+        #expect(events.filter { $0["event"] as? String == "release" && $0["match"] as? String == "session_end" }.count == 1)
+        #expect(!events.contains { $0["event"] as? String == "hook" })
     }
 
     /// A session with claims while another process holds the lock: the hook gives up after its

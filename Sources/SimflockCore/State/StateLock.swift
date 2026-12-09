@@ -4,7 +4,8 @@ import Synchronization
 /// The exclusive `flock` on `state.lock`.
 ///
 /// The wait is a blocking `flock(LOCK_EX)` on a waiter thread, bounded by a deadline that the
-/// calling thread keeps with a semaphore. No signal and no timer: a process-wide `SIGALRM` may
+/// calling thread keeps with a semaphore. A deadline of 0 makes one non-blocking attempt and
+/// fails at once. No signal and no timer: a process-wide `SIGALRM` may
 /// reach a thread other than the one blocked in `flock`, and its default action kills the
 /// process. If the deadline passes first, the waiter thread is abandoned: it keeps the
 /// descriptor, and when it gets the lock later it unlocks and closes it at once.
@@ -45,6 +46,11 @@ public struct StateLock: Sendable {
         case 0:
             break
         case EWOULDBLOCK:
+            // A deadline of 0 is a try-lock: the one `LOCK_NB` attempt above, no waiter thread.
+            guard deadline > 0 else {
+                close(fd)
+                throw timeoutError()
+            }
             try waitForLock(fd)
         case let code:
             close(fd)

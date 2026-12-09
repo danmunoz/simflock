@@ -20,9 +20,14 @@ public struct CommandSkeleton: Sendable {
     /// error the lock or the listing throws.
     public let commandLine: String
 
-    public init(dependencies: Dependencies, commandLine: String) {
+    /// The lock deadline of the post-unlock work's own lock, when `dependencies.lockDeadline` is
+    /// not right for it (a try-lock of 0 for the first lock must not fail the result record).
+    public let postUnlockLockDeadline: Double?
+
+    public init(dependencies: Dependencies, commandLine: String, postUnlockLockDeadline: Double? = nil) {
         self.dependencies = dependencies
         self.commandLine = commandLine
+        self.postUnlockLockDeadline = postUnlockLockDeadline
     }
 
     /// Runs `change` under the lock on the reconciled state. When `change` throws, the
@@ -61,7 +66,9 @@ public struct CommandSkeleton: Sendable {
                     return (.failure(error), reconciled.actions)
                 }
             }
-            PostUnlockWork(simctl: simctl, store: store, clock: dependencies.clock, me: me).run(actions)
+            var later = dependencies
+            if let postUnlockLockDeadline { later.lockDeadline = postUnlockLockDeadline }
+            PostUnlockWork(simctl: simctl, store: later.stateStore, clock: dependencies.clock, me: me).run(actions)
             return try outcome.get()
         } catch {
             throw withNext(error)
