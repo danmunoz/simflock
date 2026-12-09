@@ -123,6 +123,39 @@ import Testing
         #expect(try bench.state().simulators.first?.warmSince == nil)
     }
 
+    /// The try-lock is for the reconcile only: the shutdown's result record, after the unlock,
+    /// waits with the hook's own deadline, so a command holding the lock for a moment then does
+    /// not leave the `busy` mark and a `started` event with no result.
+    @Test func theShutdownResultWaitsForTheLockAfterATryLockedReconcile() throws {
+        let device = B.device(1, .booted)
+        let bench = B([device])
+        var record = B.record(device)
+        record.warmSince = Pool.now.addingTimeInterval(-601)
+        try bench.write(State(simulators: [record]))
+        let store = bench.store
+        bench.sims.before.withLock {
+            $0 = { call, _ in
+                guard call == "simctl shutdown" else { return }
+                // Another holder takes the lock during the shutdown and keeps it for 0.3 s.
+                let taken = DispatchSemaphore(value: 0)
+                Thread.detachNewThread {
+                    guard let held = try? store.lock.acquire(holder: ProcessRef(Pool.agent)) else {
+                        taken.signal()
+                        return
+                    }
+                    taken.signal()
+                    Thread.sleep(forTimeInterval: 0.3)
+                    held.release()
+                }
+                taken.wait()
+            }
+        }
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .reconciled)
+        let results = bench.events().filter { $0["event"] as? String == "shutdown" }.compactMap { $0["result"] as? String }
+        #expect(results == ["started", "shut_down"])
+        #expect(try bench.state().simulators.first?.busy == nil)
+    }
+
     /// Nothing overdue, one millisecond early: the same quiet return as without a peek result.
     @Test func nothingOverdueTakesNoLockAndWritesNothing() throws {
         let device = B.device(1, .booted)
