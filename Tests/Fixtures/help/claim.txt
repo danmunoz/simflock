@@ -22,11 +22,11 @@ OPTIONS:
                           runs the device).
   --erase                 Erase the simulator before handing it out; install the app again
                           afterwards. Refused on account.
-  --app <bundle-id>       Prefer a free simulator that already has this app (bundle ID) installed,
-                          even a shut-down one over a warm one. A preference only: appInstalled in
-                          the output says whether this simulator has it, and when it does not,
-                          appElsewhere lists the ones that do; it may still be logged out. Not part
-                          of the claim: release takes no --app. Ignored on account, with --erase
-                          and on a resumed claim.
+  --app <bundle-id>       Prefer a free simulator that already has this app (bundle ID, matched
+                          ignoring case) installed, even a shut-down one over a warm one. A
+                          preference only: appInstalled in the output says whether this simulator
+                          has it, and when it does not, appElsewhere lists the ones that do; it may
+                          still be logged out. Not part of the claim: release takes no --app.
+                          Ignored on account, with --erase and on a resumed claim.
   --version               Show the version.
   -h, --help              Show help information.

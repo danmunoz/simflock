@@ -19,7 +19,7 @@ struct ClaimCommand: LockingCommand {
     var erase = false
 
     @Option(help: ArgumentHelp(
-        "Prefer a free simulator that already has this app (bundle ID) installed, even a shut-down one over a warm "
+        "Prefer a free simulator that already has this app (bundle ID, matched ignoring case) installed, even a shut-down one over a warm "
             + "one. A preference only: appInstalled in the output says whether this simulator has it, and when it "
             + "does not, appElsewhere lists the ones that do; it may still be logged out. Not part of the claim: "
             + "release takes no --app. Ignored on account, with --erase and on a resumed claim.",

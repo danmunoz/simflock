@@ -49,8 +49,9 @@ simflock setup --recommended             # or `simflock setup` for an interactiv
 
 - **Skill:** links `skills/simflock` into `~/.claude/skills/simflock` or `~/.agents/skills/simflock`.
   The skill tells the agent how to claim, use and release a simulator.
-- **Hooks:** a `SessionEnd` hook that releases a session's claims when it ends, and in Claude
-  Code a `PreToolUse` hook that keeps each subagent's claims apart.
+- **Hooks:** a `SessionEnd` hook that releases a session's claims when it ends (and ends other
+  sessions' lapsed claims and shuts down overdue warm simulators), and in Claude Code a
+  `PreToolUse` hook that keeps each subagent's claims apart.
 - **Sandbox rule:** lets `simflock` run outside the agent's sandbox, where it can reach
   CoreSimulator.
 
@@ -111,7 +112,7 @@ after a boot can fail; the same request succeeds once the model services are up.
 |---|---|
 | `--name <name>` | Keeps parallel workers in one checkout apart; each passes its own name |
 | `--device '<model>'`, `--runtime <version>` | A specific device type and iOS version, for example `--device 'iPhone 18 Pro' --runtime 27.2` |
-| `--app <bundle-id>` | Prefer a free simulator that already has this app installed, even a shut-down one over a warm one. The claim prints `appInstalled`, and when it is `false`, `appElsewhere`: the simulators that have the app, in any set |
+| `--app <bundle-id>` | Prefer a free simulator that already has this app installed, even a shut-down one over a warm one. The claim prints `appInstalled`, and when it is `false`, `appElsewhere`: the simulators that have the app, in any set. When none has it, `projectApps` lists the apps on this project's simulators, so a wrong ID shows. Bundle IDs match ignoring case |
 | `--erase` | Erase the simulator before handing it out |
 
 ## Limits

@@ -10,7 +10,7 @@ struct HookCommand: ParsableCommand {
         abstract: "Run as a Claude Code or Codex hook; reads the hook JSON on stdin.",
         discussion: "For Claude Code's PreToolUse and SessionEnd hooks and Codex's SessionEnd hook; not for agents or "
             + "people to run. It always exits 0 and prints nothing on stderr. On SessionEnd it releases the session's "
-            + "claims; with none, it reconciles (try-lock, quietly skipped) when another session's lease has lapsed or a "
+            + "claims; with none, it reconciles (one try at the lock; skipped quietly when it is held) when another session's lease has lapsed or a "
             + "warm simulator is past its window. With the trace on (\"trace\": true in the config file) it writes a hook line to trace.jsonl for every "
             + "SessionEnd and for each PreToolUse it rewrote. simflock setup --help shows the hook entries."
     )

@@ -10,8 +10,8 @@ import Foundation
 /// runs the ordinary reconcile alone, with a try-lock (`Timing.hookReconcileLockDeadline`, 0):
 /// a burst of session ends must not queue for the lock against the one that holds claims. So
 /// any session's end enforces a lapsed lease. When nothing is overdue it returns at once, so
-/// sessions that never used simflock pay no lock and no listing. A hook killed mid-reset leaves the simulator `dirty`, and the next
-/// claimant resets it.
+/// sessions that never used simflock pay no lock and no listing. A hook killed mid-reset leaves the
+/// simulator `dirty`, and the next claimant resets it.
 ///
 /// It never throws and prints nothing: a failed release is a `hook` event, and the claims end
 /// anyway by owner exit or lease. A failed opportunistic reconcile (the lock not had in time, a

@@ -64,14 +64,14 @@ public struct Timing: Sendable, Equatable {
 
     /// How long a dead `reset` mark stays after its last `simctl` call began: that call may still
     /// run in its orphaned child and must not land on the next claimant's app. No call outlives
-    /// its time limit plus the kill grace, so: `resetCallTimeout` + 1 + 2 = 15 s.
+    /// its time limit plus the kill grace, so: `resetCallTimeout` + 1 + 2 = 33 s.
     public var resetGrace: Double { graceOverride ?? resetCallTimeout + Self.killGrace + Self.graceMargin }
-    /// The same for a dead `erase` mark, whose last call is a `shutdown` or an `erase`: 23 s.
+    /// The same for a dead `erase` mark, whose last call is a `shutdown` or an `erase`: 48 s.
     public var eraseGrace: Double {
         graceOverride ?? max(shutdownTimeout, eraseTimeout) + Self.killGrace + Self.graceMargin
     }
     /// The same for a dead `evict` mark (an eviction before its delete), whose last call is a
-    /// `shutdown`: 23 s. Past it the victim returns to the pool. A dead `delete` mark has no
+    /// `shutdown`: 48 s. Past it the victim returns to the pool. A dead `delete` mark has no
     /// grace: nothing bounds an orphaned `simctl delete` (the limit is the live parent's), so its
     /// victim never returns to the pool (`SimulatorRecord.evicting`).
     public var evictGrace: Double {
