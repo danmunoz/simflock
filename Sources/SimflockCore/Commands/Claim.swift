@@ -38,6 +38,9 @@ public enum ClaimCommand {
                     result.appElsewhere = ClaimResult.appElsewhere(
                         app, besides: delivery.claim.udid, project: request.project, in: state, catalog: catalog
                     )
+                    if result.appElsewhere.isEmpty {
+                        result.projectApps = ClaimResult.appsOfProject(request.project, in: state)
+                    }
                 }
             }
             return result

@@ -25,6 +25,9 @@ First public version, in development (0.1.0-dev).
   end of any agent, not only at the next simflock command, so a long test needs its hourly
   renewal. The reconcile only try-locks (no waiting, so a burst of session ends cannot crowd out the one that holds claims); a held lock or a failed listing is a quiet skip. The trace's `hook` line has the
   results `reconciled` and `skipped`.
+- `claim --app` matches bundle IDs ignoring case, and when no simulator has the app prints
+  `projectApps` (after `appElsewhere`): the apps this project's simulators had, so a wrong ID can
+  be corrected.
 - The agent skill in `skills/simflock/SKILL.md`.
 - `Scripts/install-local.sh` for installing from source. It copies the skill, and `--remove` runs
   `setup --remove` first.

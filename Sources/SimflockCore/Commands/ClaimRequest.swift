@@ -168,6 +168,10 @@ public struct ClaimResult: Sendable, Equatable {
     /// With `appInstalled` false: the other simulators whose last reset found the app, in any
     /// set, so the caller can claim where the app is instead of installing it again.
     public var appElsewhere: [AppLocation] = []
+    /// With `--app` when no simulator in any set has the app: the apps this project's simulators
+    /// did have (`projectApps`), so a wrong bundle ID can be corrected. Empty when none are
+    /// known. Nil, and not printed, otherwise.
+    public var projectApps: [String]?
     /// Set when the simulator was handed out over the memory budget.
     public var overBudget: OverBudget?
 
@@ -187,7 +191,10 @@ public struct ClaimResult: Sendable, Equatable {
         ]
         if let appInstalled {
             pairs.append(("appInstalled", .bool(appInstalled)))
-            if !appInstalled { pairs.append(("appElsewhere", .array(appElsewhere.map(\.json)))) }
+            if !appInstalled {
+                pairs.append(("appElsewhere", .array(appElsewhere.map(\.json))))
+                if let projectApps { pairs.append(("projectApps", .array(projectApps.map { .string($0) }))) }
+            }
         }
         pairs.append(("overBudget", .bool(overBudget != nil)))
         pairs += overBudget?.fields ?? []
@@ -269,6 +276,21 @@ public struct ClaimResult: Sendable, Equatable {
                 claimed: claimed.contains(recordUDID)
             )
         }
+    }
+
+    /// The most `projectApps` lists.
+    static let projectAppsLimit = 5
+
+    /// The bundle IDs recorded in `apps` on the simulators in `state` that `project` used last
+    /// (`lastProject`), without the UI-test runners (`.xctrunner`), each once, sorted, at most
+    /// `projectAppsLimit`. One being deleted (`evicting`) does not count.
+    static func appsOfProject(_ project: String?, in state: State) -> [String] {
+        guard let project else { return [] }
+        let found = state.simulators
+            .filter { $0.lastProject == project && !$0.isEvicting }
+            .flatMap { $0.apps ?? [] }
+            .filter { !$0.lowercased().hasSuffix(".xctrunner") }
+        return Array(Array(Set(found)).sorted().prefix(projectAppsLimit))
     }
 
     /// The claims in `state` with `claim`'s identity, made from another checkout; none when the

@@ -121,7 +121,11 @@ public struct SimulatorRecord: Codable, Sendable, Hashable {
 
     public var isEvicting: Bool { evicting == true }
 
-    public func has(app bundleID: String) -> Bool { apps?.contains(bundleID) == true }
+    /// Whether `apps` has `bundleID`, ignoring case, as Apple treats bundle IDs: an agent often
+    /// types one from memory. `apps` itself keeps the case the simulator reported.
+    public func has(app bundleID: String) -> Bool {
+        apps?.contains { $0.caseInsensitiveCompare(bundleID) == .orderedSame } == true
+    }
 
     public mutating func record(apps found: [String]) {
         let sorted = Array(Set(found)).sorted()

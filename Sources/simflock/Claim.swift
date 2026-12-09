@@ -6,7 +6,7 @@ struct ClaimCommand: LockingCommand {
         commandName: "claim",
         abstract: "Get a simulator, or the claim this caller already has (and renew its lease).",
         discussion: "Prints one JSON object: udid, name, set, device, runtime, destination, leaseMinutes, resumed, "
-            + "needsSignIn, agent, release, otherClaims, appInstalled (with --app; appElsewhere when false), overBudget (with "
+            + "needsSignIn, agent, release, otherClaims, appInstalled (with --app; appElsewhere when false, projectApps when no simulator has it), overBudget (with "
             + "budgetGB, usedGB and others when true: tell the owner). Point "
             + "every tool at destination (id=<udid>), and run the command in release on every exit path. The same claim "
             + "again renews the lease. A failure is one JSON object on stderr: follow its action (retry, tell_owner, "
