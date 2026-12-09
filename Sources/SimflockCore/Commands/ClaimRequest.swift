@@ -283,11 +283,16 @@ public struct ClaimResult: Sendable, Equatable {
 
     /// The bundle IDs recorded in `apps` on the simulators in `state` that `project` used last
     /// (`lastProject`), without the UI-test runners (`.xctrunner`), each once, sorted, at most
-    /// `projectAppsLimit`. One being deleted (`evicting`) does not count.
-    static func appsOfProject(_ project: String?, in state: State) -> [String] {
+    /// `projectAppsLimit`. One being deleted (`evicting`) does not count. The claim has already
+    /// made `handedOut` this project's, so it counts only when `project` used it before the claim
+    /// (`handedOutWasProjects`): its apps may be another project's.
+    static func appsOfProject(
+        _ project: String?, in state: State, handedOut: String, handedOutWasProjects: Bool
+    ) -> [String] {
         guard let project else { return [] }
         let found = state.simulators
             .filter { $0.lastProject == project && !$0.isEvicting }
+            .filter { $0.udid != handedOut || handedOutWasProjects }
             .flatMap { $0.apps ?? [] }
             .filter { !$0.lowercased().hasSuffix(".xctrunner") }
         return Array(Array(Set(found)).sorted().prefix(projectAppsLimit))

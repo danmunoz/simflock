@@ -21,6 +21,9 @@ public enum ClaimCommand {
         do {
             let (request, catalog, profile, config) = try inputs(dependencies, arguments: arguments, commandLine: commandLine)
             let limits = PoolLimits(config: config, physicalMemoryBytes: dependencies.physicalMemoryBytes)
+            // Before the claim stamps the simulator it hands out with this project: `projectApps`
+            // counts that one only if this project used it before.
+            let before = dependencies.stateStore.peekWithoutLock()
             let delivery = try claim(
                 dependencies, request: request, profile: profile, limits: limits, skeleton: skeleton, random: random
             )
@@ -39,7 +42,11 @@ public enum ClaimCommand {
                         app, besides: delivery.claim.udid, project: request.project, in: state, catalog: catalog
                     )
                     if result.appElsewhere.isEmpty {
-                        result.projectApps = ClaimResult.appsOfProject(request.project, in: state)
+                        let previous = before?.simulators.first { $0.udid == delivery.claim.udid }?.lastProject
+                        result.projectApps = ClaimResult.appsOfProject(
+                            request.project, in: state, handedOut: delivery.claim.udid,
+                            handedOutWasProjects: previous != nil && previous == request.project
+                        )
                     }
                 }
             }
