@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 232" width="720" height="232" role="img" aria-label="Memory per running simulator: a stock simulator 10 GB; simflock sets: base 3.8 GB, account 4.0 GB, intelligence 5.3 GB, widgets 8.5 GB">
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace}</style>
+<path d="M176.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="176.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">0 GB</text>
+<path d="M264.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="264.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">2 GB</text>
+<path d="M352.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="352.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">4 GB</text>
+<path d="M440.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="440.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">6 GB</text>
+<path d="M528.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="528.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">8 GB</text>
+<path d="M616.0 14 V196" stroke="#e6eaef" stroke-width="1"/>
+<text class="s" x="616.0" y="216" font-size="11" text-anchor="middle" fill="#59636e">10 GB</text>
+<text class="s" x="164" y="40.5" font-size="13" text-anchor="end" fill="#1f2328">A stock simulator</text>
+<path d="M176 26 H612.0 A4 4 0 0 1 616.0 30 V42 A4 4 0 0 1 612.0 46 H176 Z" fill="#8c959f"/>
+<text class="s" x="624.0" y="40.5" font-size="13" font-weight="600" fill="#1f2328">10 GB</text>
+<text class="m" x="164" y="81.5" font-size="12.5" text-anchor="end" fill="#1f2328">base</text>
+<path d="M176 67 H339.2 A4 4 0 0 1 343.2 71 V83 A4 4 0 0 1 339.2 87 H176 Z" fill="#257de0"/>
+<text class="s" x="351.2" y="81.5" font-size="13" font-weight="600" fill="#1f2328">3.8 GB</text>
+<text class="m" x="164" y="114.5" font-size="12.5" text-anchor="end" fill="#1f2328">account</text>
+<path d="M176 100 H348.0 A4 4 0 0 1 352.0 104 V116 A4 4 0 0 1 348.0 120 H176 Z" fill="#257de0"/>
+<text class="s" x="360.0" y="114.5" font-size="13" font-weight="600" fill="#1f2328">4.0 GB</text>
+<text class="m" x="164" y="147.5" font-size="12.5" text-anchor="end" fill="#1f2328">intelligence</text>
+<path d="M176 133 H405.2 A4 4 0 0 1 409.2 137 V149 A4 4 0 0 1 405.2 153 H176 Z" fill="#257de0"/>
+<text class="s" x="417.2" y="147.5" font-size="13" font-weight="600" fill="#1f2328">5.3 GB</text>
+<text class="m" x="164" y="180.5" font-size="12.5" text-anchor="end" fill="#1f2328">widgets</text>
+<path d="M176 166 H546.0 A4 4 0 0 1 550.0 170 V182 A4 4 0 0 1 546.0 186 H176 Z" fill="#257de0"/>
+<text class="s" x="558.0" y="180.5" font-size="13" font-weight="600" fill="#1f2328">8.5 GB</text>
+<path d="M176 14 V196" stroke="#d1d9e0" stroke-width="1"/>
+</svg>

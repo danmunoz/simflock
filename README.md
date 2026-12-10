@@ -1,19 +1,60 @@
-# simflock
+<h1 align="center">simflock</h1>
 
-[![CI](https://github.com/danmunoz/simflock/actions/workflows/ci.yml/badge.svg)](https://github.com/danmunoz/simflock/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <b>A shared pool of slim iOS simulators for coding agents.</b><br>
+  An agent claims a simulator, uses it with its own tools, and gives it back.
+</p>
 
-A shared pool of slim iOS simulators for coding agents.
+<p align="center">
+  <a href="https://github.com/danmunoz/simflock/actions/workflows/ci.yml"><img src="https://github.com/danmunoz/simflock/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/macOS-27%2B%20%C2%B7%20Apple%20silicon-lightgrey.svg" alt="macOS 27 or later, Apple silicon">
+</p>
 
-Agents such as Claude Code and Codex claim a simulator that has the services their task needs, use
-it with their own tools, then give it back. One pool serves every project on the Mac, bounded by a
-memory budget and a simulator count, so several agents can work at once without taking each
-other's simulator or running the Mac out of memory. Simulators are slimmed with
-[SimSlim](https://github.com/MobAI-App/simslim) before their first boot.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/pool-dark.svg">
+    <img src=".github/assets/pool-light.svg" width="880" alt="Three agents, two Claude Code and one Codex, each claim a simulator from one pool. The pool also holds a free warm simulator, a free shut-down one and room for a new one, and a meter shows 16.7 of a 24 GB memory budget in use.">
+  </picture>
+</p>
 
-> **Status: in development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init` and `hook`
-> work end to end. There is no `doctor` or `uninstall` command yet, and no Homebrew formula: install
-> from source.
+When several coding agents work on one Mac, each one that needs an iOS simulator boots its own, or
+takes the one that is already booted and taps through another agent's test. A stock simulator
+takes about 10 GB of memory with an app running, so a few of them run the Mac out of memory.
+
+simflock gives them one pool. An agent such as Claude Code or Codex claims a simulator that has
+the services its task needs, uses it with its own tools (`xcodebuild`, `simctl`, the Xcode MCP),
+then gives it back. One pool serves every project on the Mac, bounded by a memory budget and a
+simulator count. Every simulator is slimmed with [SimSlim](https://github.com/MobAI-App/simslim)
+before its first boot, so it runs only the iOS services its task needs.
+
+> [!NOTE]
+> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init` and `hook` work end
+> to end. There is no `doctor` or `uninstall` command yet, and no Homebrew formula: install from
+> source.
+
+## Features
+
+- **One simulator per agent.** A claim belongs to one caller in one checkout: a session, a
+  subagent, or a named worker. Nobody else is handed that simulator until it is released or its
+  lease runs out.
+- **Claims that survive a timeout.** Running the same `claim` again returns the same simulator and
+  renews its lease, so an agent whose tool call timed out does not end up with two.
+- **Slim from the first boot.** A new simulator is created, slimmed and verified before anyone
+  uses it. A `base` simulator is budgeted at 3.8 GB, a stock one at 10 GB.
+- **Four service sets.** `base`, `account`, `intelligence` and `widgets` each keep the iOS services
+  a kind of task needs, and the agent picks one per claim.
+- **A memory budget.** Warm simulators are shut down to make room, the least recently used free
+  one is deleted when the pool is full, and nothing boots under critical memory pressure.
+- **Warm between claims.** `release` resets the simulator and keeps it booted, so the next claim
+  gets it without a boot. `--app` prefers a simulator that already has the app installed.
+- **Cleans up after agents.** A claim lasts 2 hours unless it is renewed, and a hook releases a
+  session's claims when the session ends.
+- **Made for agents.** Every command prints one JSON object, and every failure names what to do
+  next: `retry`, `tell_owner` or `fix_command`. A skill teaches the agent the whole loop.
+- **Your own simulators stay yours.** simflock counts a running simulator it did not create against
+  the budget, and never shuts it down, erases it or hands it out.
+- **No daemon.** The pool is one state file behind a lock. Nothing runs between commands.
 
 ## Requirements
 
@@ -35,9 +76,6 @@ The script builds a release binary and installs it at `~/.local/bin/simflock`, w
 a copy of the agent skill beside it. Make sure `~/.local/bin` is on your `PATH`. Run the script
 again after pulling changes: until then agents keep the version you installed.
 
-`Scripts/install-local.sh --remove` takes the install out. It first runs `simflock setup --remove`,
-so no hook is left calling a missing binary. `config.json` and the state folder stay.
-
 Then set up your agents:
 
 ```sh
@@ -57,21 +95,67 @@ simflock setup --recommended             # or `simflock setup` for an interactiv
 
 It keeps every other setting and copies each file it changes to `<file>.bak` first. Pick items with
 `--skill`, `--hooks`, `--sandbox` and `--harness claude|codex`. `simflock setup --help` prints the
-same entries if you prefer to add them by hand. `simflock setup --remove` takes out what `setup`
-wrote, with the same item flags and `--dry-run`.
+same entries if you prefer to add them by hand.
 
-If you use Device Hub, turn off **Settings › Stop simulators on quit**, or quit it with Option held.
-Otherwise quitting it shuts down every agent's simulator.
+> [!IMPORTANT]
+> If you use Device Hub, turn off **Settings › Stop simulators on quit**, or quit it with Option
+> held. Otherwise quitting it shuts down every agent's simulator.
 
-## How agents use it
+### Uninstall
 
-With the skill installed, an agent runs this loop on its own:
+`simflock setup --remove` takes out what `setup` wrote, with the same item flags and `--dry-run`.
+`Scripts/install-local.sh --remove` takes the install out. It first runs `simflock setup --remove`,
+so no hook is left calling a missing binary. `config.json` and the state folder stay.
+
+## Quick start
+
+With the skill installed, an agent runs this loop on its own. You can run it by hand too:
 
 ```sh
 simflock claim base                        # prints JSON: udid, destination, release, …
 xcodebuild test -destination 'id=<udid>' -parallel-testing-enabled NO …
 simflock release --claim <id>              # the claim's `release` field
 ```
+
+`claim` prints one line of JSON, shown here on several:
+
+```json
+{
+  "udid": "37C89ED8-B71D-4412-A0BC-A46EF7D1BEF0",
+  "name": "simflock base 1",
+  "set": "base",
+  "device": "iPhone 18 Pro",
+  "runtime": "27.2",
+  "destination": "id=37C89ED8-B71D-4412-A0BC-A46EF7D1BEF0",
+  "leaseMinutes": 120,
+  "resumed": false,
+  "needsSignIn": false,
+  "agent": "6f1c2a9e-4b7d-4e0a-9c35-d2a81f7b6e44/main",
+  "release": "simflock release --claim c-b9a1eb17",
+  "otherClaims": [],
+  "overBudget": false
+}
+```
+
+`simflock status --human` shows the pool while it is in use, for example:
+
+```
+SIMULATOR                STATE     SET           DEVICE         RUNTIME  CLAIM       NOTE  UDID
+simflock base 1          claimed   base          iPhone 18 Pro  27.2     c-b9a1eb17        37C89ED8-B71D-4412-A0BC-A46EF7D1BEF0
+simflock base 2          shutdown  base          iPhone 18 Pro  27.2     -                 958CDF43-3D4B-46D8-AFBF-B20E80AA5CC1
+simflock base 3          shutdown  base          iPhone Duo     27.2     -                 8CB91C78-200D-4F42-B6E6-88A515704EB0
+simflock intelligence 1  shutdown  intelligence  iPhone 18 Pro  27.2     -                 18C794EF-0453-4FA0-818B-67794BD900D7
+
+CLAIM       SIMULATOR        CHECKOUT                   IDENTITY                                   NAME  OWNER          LEASE
+c-b9a1eb17  simflock base 1  /Users/you/Repos/shop-app  6f1c2a9e-4b7d-4e0a-9c35-d2a81f7b6e44/main  -     81227 (alive)  119 min
+
+Memory: 13.8 of 16.0 GB (ceiling 24.0; pressure normal; pool 3.8, test clones 0.0, other simulators 10.0)
+  iPhone 18 Pro (default set, Booted): 10.0 GB
+Disk: 60.2 GB free; the pool takes 5.6 GB
+Pool: 4 of 8 simulators, plus 0 dedicated; 0 of 2 prepares running
+```
+
+## How agents use it
 
 - **`claim`** returns the caller's existing claim, or hands out a free simulator in the requested
   set, or creates and prepares a new one: create, slim, verify. A claim lasts 2 hours, and running
@@ -86,25 +170,45 @@ simflock release --claim <id>              # the claim's `release` field
 
 Every command prints one JSON object on stdout. A failure is one JSON object on stderr with
 `error`, `action`, `message` and, where there is one, `next`. The exit code follows the action:
-10 `retry`, 12 `tell_owner`, 64 `fix_command`, 1 `report_bug`.
+
+| Action | Exit code | What the agent does |
+|---|---:|---|
+| `retry` | 10 | Runs the same command again |
+| `tell_owner` | 12 | Stops and reports `message` to you |
+| `fix_command` | 64 | Fixes the command; `next` is the corrected command or its help |
+| `report_bug` | 1 | Reports a bug in simflock |
 
 ### Service sets
 
-Each set is a SimSlim profile: the services the simulator keeps running.
+Each set is a SimSlim profile: the services the simulator keeps running. A smaller set costs less
+memory, so agents claim the smallest one that covers the task.
 
-| Set | For |
-|---|---|
-| `base` (default) | UI flows, UI tests, bug repros; StoreKit, PhotosPicker, universal links, MKMapSnapshotter |
-| `account` | Sign in with Apple, CloudKit, Apple Account flows. One dedicated simulator per project, never evicted. The project is the `name` in `.simflock.json`, else the repository's folder name: two repositories with the same folder name share one unless one sets its own `name` |
-| `intelligence` | Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker, on-device models (Foundation Models) |
-| `widgets` | Home and Lock Screen widgets, anything that shows the wallpaper |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/memory-dark.svg">
+    <img src=".github/assets/memory-light.svg" width="720" alt="Memory per running simulator as bars to one scale: a stock simulator 10 GB, and simflock's sets base 3.8 GB, account 4.0 GB, intelligence 5.3 GB and widgets 8.5 GB">
+  </picture>
+</p>
 
-HealthKit, HomeKit, Contacts and EventKit need services that no set keeps; use a stock simulator for
-those.
+| Set | Memory | For |
+|---|---:|---|
+| `base` (default) | 3.8 GB | UI flows, UI tests, bug repros; StoreKit, PhotosPicker, universal links, MKMapSnapshotter |
+| `account` | 4.0 GB | Sign in with Apple, CloudKit, Apple Account flows |
+| `intelligence` | 5.3 GB | Spotlight, App Intents and Shortcuts, Siri, Recents in Files and the document picker, on-device models (Foundation Models) |
+| `widgets` | 8.5 GB | Home and Lock Screen widgets, anything that shows the wallpaper |
 
-On-device models run only on `intelligence`, and only when the Mac has Apple Intelligence turned on.
-On every other set `SystemLanguageModel` reports `modelNotReady`. A model request in the first minute
-after a boot can fail; the same request succeeds once the model services are up.
+These are the figures simflock budgets with. The sets were measured on iOS 27.2 with an app
+running for 5 minutes (`Scripts/measure-costs.sh`); `account` is estimated as `base` plus 0.2 GB.
+A simulator that simflock did not create counts as 10 GB.
+
+- **`account` is dedicated.** Each project gets one `account` simulator of its own, which is never
+  evicted. The project is the `name` in `.simflock.json`, else the repository's folder name: two
+  repositories with the same folder name share one unless one sets its own `name`.
+- **On-device models run only on `intelligence`,** and only when the Mac has Apple Intelligence
+  turned on. On every other set `SystemLanguageModel` reports `modelNotReady`. A model request in
+  the first minute after a boot can fail; the same request succeeds once the model services are up.
+- **No set covers HealthKit, HomeKit, Contacts or EventKit.** They need services that no set keeps;
+  use a stock simulator for those.
 
 ### Claim options
 
@@ -112,8 +216,12 @@ after a boot can fail; the same request succeeds once the model services are up.
 |---|---|
 | `--name <name>` | Keeps parallel workers in one checkout apart; each passes its own name |
 | `--device '<model>'`, `--runtime <version>` | A specific device type and iOS version, for example `--device 'iPhone 18 Pro' --runtime 27.2` |
-| `--app <bundle-id>` | Prefer a free simulator that already has this app installed, even a shut-down one over a warm one. The claim prints `appInstalled`, and when it is `false`, `appElsewhere`: the simulators that have the app, in any set. When none has it, `projectApps` lists the apps on this project's simulators, so a wrong ID shows. Bundle IDs match ignoring case |
+| `--app <bundle-id>` | Prefer a free simulator that already has this app installed, even a shut-down one over a warm one |
 | `--erase` | Erase the simulator before handing it out |
+
+With `--app`, the claim prints `appInstalled`, and when it is `false`, `appElsewhere`: the
+simulators that have the app, in any set. When none has it, `projectApps` lists the apps on this
+project's simulators, so a wrong ID shows. Bundle IDs match ignoring case.
 
 ## Limits
 
@@ -172,11 +280,46 @@ the config file is its only switch.
 
 `simflock help <command>` shows every flag.
 
+## How it works
+
+```
+agent ─► simflock claim base ─┬─► its own claim       returned again, lease renewed
+                              ├─► a free simulator    booted if it was shut down
+                              └─► a new simulator     create ─► slim ─► verify ─► boot
+
+agent ─► xcodebuild, simctl, the Xcode MCP ─► the claimed UDID
+
+agent ─► simflock release ─► reset, kept warm for the next claim
+```
+
+- **Every command does the same four steps.** It takes a lock, reads `state.json`, reconciles it
+  with the simulators the Mac really has, and writes it back. There is no daemon, no socket and no
+  background process.
+- **A claim has an owner and a lease.** A claim whose lease lapsed ends at the next simflock
+  command or at any agent's session end. Its simulator goes to the next claimant, or shuts down
+  when its warm window has passed.
+- **A set is a SimSlim profile.** simflock applies it while the simulator is shut down, before its
+  first boot, and verifies it after the boot.
+- **The agent keeps its own tools.** simflock only hands out a UDID. Builds, tests, installs and
+  taps go through whatever the project already uses.
+
+## Acknowledgements
+
+simflock builds on [SimSlim](https://github.com/MobAI-App/simslim) by MobAI, which does the
+slimming. Its design learned from the tools that lease simulators to agents, among them
+[simpool](https://github.com/xianchenxc/simpool),
+[SimLease](https://github.com/yadaniyil/SimLease) and
+[sim-helper](https://github.com/ruby109/sim-helper).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for building, the test tiers and the repository layout. To
-report a security issue, see [SECURITY.md](SECURITY.md).
+report a security issue, see [SECURITY.md](SECURITY.md). Changes are listed in the
+[changelog](CHANGELOG.md).
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+simflock is an independent project and has not been authorized, sponsored or otherwise approved by
+Apple Inc. Apple, iPhone, Mac, macOS and Xcode are trademarks of Apple Inc.

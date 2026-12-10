@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 344" width="880" height="344" role="img" aria-label="Three agents each claim a simulator from one shared pool that is held to a memory budget">
+<style>.s{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif}.m{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace}</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="s" x="16" y="42" font-size="11" font-weight="600" letter-spacing="1" fill="#59636e">AGENTS</text>
+<rect x="388.5" y="16.5" width="475" height="311" rx="12" fill="none" stroke="#d1d9e0"/>
+<text class="s" x="404" y="42" font-size="11" font-weight="600" letter-spacing="1" fill="#59636e">THE POOL · ONE FOR EVERY PROJECT ON THE MAC</text>
+<rect x="16.5" y="62.5" width="231" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="28" y="76" width="28" height="28" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text class="m" x="42" y="94" font-size="11" font-weight="700" text-anchor="middle" fill="#59636e">&gt;_</text>
+<text class="s" x="68" y="87" font-size="14" font-weight="600" fill="#1f2328">Claude Code</text>
+<text class="s" x="68" y="104" font-size="12" fill="#59636e">session in shop-app</text>
+<text class="m" x="318" y="81" font-size="11" text-anchor="middle" fill="#59636e">claim base</text>
+<path d="M256 90 H398" fill="none" stroke="#0969da" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="16.5" y="138.5" width="231" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="28" y="152" width="28" height="28" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text class="m" x="42" y="170" font-size="11" font-weight="700" text-anchor="middle" fill="#59636e">&gt;_</text>
+<text class="s" x="68" y="163" font-size="14" font-weight="600" fill="#1f2328">Codex</text>
+<text class="s" x="68" y="180" font-size="12" fill="#59636e">session in notes-app</text>
+<text class="m" x="318" y="157" font-size="11" text-anchor="middle" fill="#59636e">claim intelligence</text>
+<path d="M256 166 H398" fill="none" stroke="#0969da" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="16.5" y="214.5" width="231" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="28" y="228" width="28" height="28" rx="6" fill="#ffffff" stroke="#d1d9e0"/>
+<text class="m" x="42" y="246" font-size="11" font-weight="700" text-anchor="middle" fill="#59636e">&gt;_</text>
+<text class="s" x="68" y="239" font-size="14" font-weight="600" fill="#1f2328">Claude Code subagent</text>
+<text class="s" x="68" y="256" font-size="12" fill="#59636e">worker in shop-app</text>
+<text class="m" x="318" y="233" font-size="11" text-anchor="middle" fill="#59636e">claim base</text>
+<path d="M256 242 H398" fill="none" stroke="#0969da" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="404.5" y="62.5" width="215" height="55" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+<rect x="418" y="76" width="16" height="28" rx="4" fill="#ffffff" stroke="#0969da" stroke-width="1.4"/><path d="M423.5 80.5 h5" stroke="#0969da" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="446" y="87" font-size="13.5" font-weight="600" fill="#1f2328">simflock base 1</text>
+<text class="s" x="446" y="104" font-size="12" fill="#59636e">claimed · 3.8 GB</text>
+<rect x="404.5" y="138.5" width="215" height="55" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+<rect x="418" y="152" width="16" height="28" rx="4" fill="#ffffff" stroke="#0969da" stroke-width="1.4"/><path d="M423.5 156.5 h5" stroke="#0969da" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="446" y="163" font-size="13.5" font-weight="600" fill="#1f2328">simflock intelligence 1</text>
+<text class="s" x="446" y="180" font-size="12" fill="#59636e">claimed · 5.3 GB</text>
+<rect x="404.5" y="214.5" width="215" height="55" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+<rect x="418" y="228" width="16" height="28" rx="4" fill="#ffffff" stroke="#0969da" stroke-width="1.4"/><path d="M423.5 232.5 h5" stroke="#0969da" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="446" y="239" font-size="13.5" font-weight="600" fill="#1f2328">simflock base 2</text>
+<text class="s" x="446" y="256" font-size="12" fill="#59636e">claimed · 3.8 GB</text>
+<rect x="632.5" y="62.5" width="215" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="646" y="76" width="16" height="28" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.4"/><path d="M651.5 80.5 h5" stroke="#8c959f" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="674" y="87" font-size="13.5" font-weight="600" fill="#1f2328">simflock base 3</text>
+<text class="s" x="674" y="104" font-size="12" fill="#59636e">free, kept warm · 3.8 GB</text>
+<rect x="632.5" y="138.5" width="215" height="55" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<rect x="646" y="152" width="16" height="28" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.4"/><path d="M651.5 156.5 h5" stroke="#8c959f" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="674" y="163" font-size="13.5" font-weight="600" fill="#59636e">simflock widgets 1</text>
+<text class="s" x="674" y="180" font-size="12" fill="#59636e">free, shut down</text>
+<rect x="632.5" y="214.5" width="215" height="55" rx="8" fill="none" stroke="#d1d9e0" stroke-dasharray="4 4"/>
+<rect x="646" y="228" width="16" height="28" rx="4" fill="none" stroke="#8c959f" stroke-width="1.4"/><path d="M651.5 232.5 h5" stroke="#8c959f" stroke-width="1.4" stroke-linecap="round"/>
+<text class="s" x="674" y="239" font-size="13.5" font-weight="500" fill="#59636e">a new simulator</text>
+<text class="s" x="674" y="256" font-size="12" fill="#59636e">create → slim → verify</text>
+<text class="s" x="404" y="296" font-size="12" font-weight="600" fill="#1f2328">Memory budget</text>
+<text class="s" x="848" y="296" font-size="12" text-anchor="end" fill="#59636e">16.7 of 24 GB</text>
+<rect x="404" y="304" width="444" height="8" rx="4" fill="#e6eaef"/>
+<path d="M408.0 304 H473.3 V312 H408.0 A4 4 0 0 1 408.0 304 Z" fill="#0969da" fill-opacity="1.0"/>
+<path d="M475.3 304 H571.4 V312 H475.3 Z" fill="#0969da" fill-opacity="1.0"/>
+<path d="M573.4 304 H641.6 V312 H573.4 Z" fill="#0969da" fill-opacity="1.0"/>
+<path d="M643.6 304 H711.9 V312 H643.6 Z" fill="#0969da" fill-opacity="0.45"/>
+</svg>
