@@ -59,11 +59,26 @@ before its first boot, so it runs only the iOS services its task needs.
 
 - A Mac with Apple silicon, running macOS 27 or later
 - Xcode 27.2 (Swift 6.2)
-- [SimSlim](https://github.com/MobAI-App/simslim) 0.15.x on the `PATH` (simflock refuses to slim
-  with another minor version)
+- [SimSlim](https://github.com/MobAI-App/simslim) 0.15.x: Homebrew installs it inside simflock's
+  keg; a source install needs it on the `PATH` (simflock refuses to slim with another minor
+  version)
 - Claude Code or Codex, for the agent integration (optional: simflock also works by hand)
 
 ## Install
+
+> [!NOTE]
+> The Homebrew formula is published with v0.1. Until then, install from source.
+
+```sh
+brew install danmunoz/tap/simflock
+```
+
+The formula builds SimSlim 0.15 into simflock's own `libexec`, where only simflock runs it, so a
+SimSlim you installed yourself (any version, or none) does not matter. It also installs the agent
+skill at `$(brew --prefix)/opt/simflock/share/simflock/skills/simflock`. Bottles are arm64 for
+macOS 27; elsewhere it builds from source, which needs Xcode 27.
+
+**From source:**
 
 ```sh
 git clone https://github.com/danmunoz/simflock.git
@@ -74,6 +89,8 @@ Scripts/install-local.sh
 The script builds a release binary and installs it at `~/.local/bin/simflock`, with SimSlim and
 a copy of the agent skill beside it. Make sure `~/.local/bin` is on your `PATH`. Run the script
 again after pulling changes: until then agents keep the version you installed.
+`Scripts/brew-local-tap.sh` instead installs this checkout through the Homebrew formula, from a
+local tap.
 
 Then set up your agents:
 
@@ -84,8 +101,9 @@ simflock setup --recommended             # or `simflock setup` for an interactiv
 
 `setup` writes the config file and, for each agent it finds (Claude Code, Codex):
 
-- **Skill:** links `skills/simflock` into `~/.claude/skills/simflock` or `~/.agents/skills/simflock`.
-  The skill tells the agent how to claim, use and release a simulator.
+- **Skill:** links the installed skill folder into `~/.claude/skills/simflock` or
+  `~/.agents/skills/simflock`. The skill tells the agent how to claim, use and release a
+  simulator. A Homebrew install links through `opt/simflock`, so the link survives `brew upgrade`.
 - **Hooks:** a `SessionEnd` hook that releases a session's claims when it ends (and ends other
   sessions' lapsed claims and shuts down overdue warm simulators), and in Claude Code a
   `PreToolUse` hook that keeps each subagent's claims apart.
@@ -99,6 +117,16 @@ same entries if you prefer to add them by hand.
 > [!IMPORTANT]
 > If you use Device Hub, turn off **Settings › Stop simulators on quit**, or quit it with Option
 > held. Otherwise quitting it shuts down every agent's simulator.
+
+### Install with an agent
+
+You can ask Claude Code or Codex to do the install, for example:
+
+> Install simflock with `brew install danmunoz/tap/simflock`, run `simflock setup --recommended`,
+> then check it with `simflock doctor --human`.
+
+The skill, the hooks and the sandbox rule apply from the agent's next session, so start a new
+one before the first claim.
 
 ### Check the install
 
@@ -122,6 +150,7 @@ simulator lost its record (the state folder was removed), `doctor` names it and
 ```bash
 simflock uninstall --dry-run   # what it would delete
 simflock uninstall             # in a terminal: shows it all and asks
+brew uninstall simflock        # then the binary, SimSlim and the skill folder
 ```
 
 `uninstall` removes everything simflock made on the Mac, in this order: the simulators it
@@ -132,6 +161,9 @@ config file, and last the state folder. Anything else at those paths is listed a
 lists the `.simflock.json` manifests it leaves in your projects. It refuses while agents hold
 claims; `--force` releases them first. Without a terminal it needs `--yes`. Run it before
 removing the binary: a failure part-way leaves the state folder, and running it again finishes.
+If you ran `brew uninstall` first, install simflock again, run `simflock uninstall`, then
+`brew uninstall simflock`. `brew uninstall` never touches simulators, settings or state, and
+`simflock uninstall` never touches Homebrew's files.
 
 Run it yourself, in a terminal of your own. Inside a Claude Code or Codex session it deletes
 nothing, whatever the flags, and fails with `owner_only`; there only `--dry-run` works.

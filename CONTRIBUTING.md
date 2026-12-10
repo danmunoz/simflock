@@ -22,7 +22,8 @@ CI builds and tests with `-Xswiftc -warnings-as-errors`; please keep the build w
 
 To try your build with real agents, `Scripts/install-local.sh` installs it at
 `~/.local/bin/simflock` (see the [README](README.md#install)). `simflock --version` then shows the
-commit it was built from.
+commit it was built from. `Scripts/brew-local-tap.sh` builds and installs it through the Homebrew
+formula instead, from a local tap; run it after changing `Packaging/homebrew/Formula/simflock.rb`.
 
 ## Tests
 
@@ -97,7 +98,8 @@ deleted at the end, also when the script is interrupted.
 | `Tests/` | The three test tiers and their recorded fixtures |
 | `skills/simflock/` | The agent skill, generated from `SkillText` |
 | `Fixtures/SampleApp/` | A small SwiftUI app with a UI test target, for the real-simulator tests. `SampleApp.xcodeproj` is generated from `project.yml` with XcodeGen and committed |
-| `Scripts/` | Local install, scratch sample repositories and the measurement scripts |
+| `Scripts/` | Local install (`install-local.sh`, or `brew-local-tap.sh` through the formula), scratch sample repositories and the measurement scripts |
+| `Packaging/homebrew/` | The Homebrew formula and the tap's CI, copied into `danmunoz/homebrew-tap` ([how](Packaging/homebrew/README.md)) |
 
 ## Pull requests
 
