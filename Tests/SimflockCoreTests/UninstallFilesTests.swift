@@ -38,8 +38,11 @@ import Testing
         let bench = Un.bench()
         bench.scratch.folder(".claude/skills")
         bench.scratch.folder(".agents/skills")
-        // What `brew uninstall` leaves: the `opt` path is gone.
-        bench.scratch.link(".claude/skills/simflock", to: "/opt/homebrew/opt/simflock/share/simflock/skills/simflock")
+        // What `brew uninstall` leaves: the `opt` path is gone. Under the scratch folder, so a
+        // Homebrew install of simflock on this Mac does not make the link resolve.
+        bench.scratch.link(
+            ".claude/skills/simflock", to: bench.scratch.path("homebrew/opt/simflock/share/simflock/skills/simflock")
+        )
         bench.scratch.link(".agents/skills/simflock", to: bench.scratch.path("gone/someone-elses-skill"))
         let report = try Un.run(bench)
         #expect(Un.item(report, "skill", .claude)?.result == "removed")
