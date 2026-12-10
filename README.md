@@ -170,8 +170,10 @@ nothing, whatever the flags, and fails with `owner_only`; there only `--dry-run`
 
 `simflock setup --remove` takes out only what `setup` wrote, with the same item flags and
 `--dry-run`. `Scripts/install-local.sh --remove` takes a local install out. It first runs
-`simflock setup --remove`, so no hook is left calling a missing binary; `config.json`, the state
-folder and the simulators stay unless you run `simflock uninstall` first.
+`simflock setup --remove`, so no hook is left calling a missing binary (with another `simflock`
+still on the `PATH`, such as a Homebrew one, it removes only this install's skill links);
+`config.json`, the state folder and the simulators stay unless you run `simflock uninstall` first,
+and it lists any that remain.
 
 ## Quick start
 
