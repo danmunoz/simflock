@@ -35,29 +35,56 @@ public struct StateLock: Sendable {
         deinit { StateLock.unlock(fd) }
     }
 
-    /// Takes the lock and writes `holder` into the lock file.
-    public func acquire(holder: ProcessRef) throws(SimflockError) -> Held {
-        let path = file.path(percentEncoded: false)
-        // O_CLOEXEC: a spawned child must not inherit the lock and keep holding it after simflock exits.
-        let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw SandboxErrors.stateFolder("open", path: path, errno: errno) }
+    /// The most times `acquire` opens the lock file again because the one it locked was replaced.
+    static let maxReopens = 8
 
-        switch Self.tryLock(fd) {
-        case 0:
-            break
-        case EWOULDBLOCK:
-            // A deadline of 0 is a try-lock: the one `LOCK_NB` attempt above, no waiter thread.
-            guard deadline > 0 else {
+    /// Takes the lock and writes `holder` into the lock file. `prepare` runs before each open of
+    /// the file: it makes the folder.
+    ///
+    /// `uninstall` unlinks the lock file while it holds the lock. A process that had the file
+    /// open by then gets a lock on a file no path names any more, which excludes nobody: the
+    /// next process creates a new file and locks that. So the lock counts only when the locked
+    /// descriptor is still the file at the path; otherwise it is dropped and the file opened again.
+    public func acquire(
+        holder: ProcessRef, prepare: () throws(SimflockError) -> Void = { () throws(SimflockError) in }
+    ) throws(SimflockError) -> Held {
+        let path = file.path(percentEncoded: false)
+        for _ in 0...Self.maxReopens {
+            try prepare()
+            // O_CLOEXEC: a spawned child must not inherit the lock and keep holding it after simflock exits.
+            let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { throw SandboxErrors.stateFolder("open", path: path, errno: errno) }
+
+            switch Self.tryLock(fd) {
+            case 0:
+                break
+            case EWOULDBLOCK:
+                // A deadline of 0 is a try-lock: the one `LOCK_NB` attempt above, no waiter thread.
+                guard deadline > 0 else {
+                    close(fd)
+                    throw timeoutError()
+                }
+                try waitForLock(fd)
+            case let code:
                 close(fd)
-                throw timeoutError()
+                throw SandboxErrors.stateFolder("flock", path: path, errno: code)
             }
-            try waitForLock(fd)
-        case let code:
+            if Self.isFile(fd, at: path) {
+                Self.writeHolder(holder, to: fd)
+                return Held(fd: fd)
+            }
+            flock(fd, LOCK_UN)
             close(fd)
-            throw SandboxErrors.stateFolder("flock", path: path, errno: code)
         }
-        Self.writeHolder(holder, to: fd)
-        return Held(fd: fd)
+        throw timeoutError()
+    }
+
+    /// Whether `fd` is still the file `path` names: not unlinked, not replaced.
+    static func isFile(_ fd: Int32, at path: String) -> Bool {
+        var held = stat()
+        var named = stat()
+        guard fstat(fd, &held) == 0, held.st_nlink > 0, stat(path, &named) == 0 else { return false }
+        return held.st_dev == named.st_dev && held.st_ino == named.st_ino
     }
 
     private static func tryLock(_ fd: Int32) -> Int32 {

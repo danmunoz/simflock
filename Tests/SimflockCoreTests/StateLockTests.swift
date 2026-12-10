@@ -1,6 +1,12 @@
 import Foundation
 @testable import SimflockCore
+import Synchronization
 import Testing
+
+/// What a waiter thread found once it held the lock.
+private final class WaiterOutcome: Sendable {
+    let value = Mutex<(current: Bool, excluded: Bool)?>(nil)
+}
 
 /// The lock inside one process. `flock` locks belong to an open file description, so a second
 /// `open` of the same file in this process stands in for another process.
@@ -37,6 +43,56 @@ import Testing
         let held = try StateLock(file: file).acquire(holder: Self.holder)
         #expect(fcntl(held.fd, F_GETFD) & FD_CLOEXEC != 0)
         held.release()
+    }
+
+    @Test func anUnlinkedOrReplacedFileIsNotTheFileAtThePath() throws {
+        let (home, file) = try Self.lockFile()
+        defer { withExtendedLifetime(home) {} }
+        let path = file.path(percentEncoded: false)
+        let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        defer { close(fd) }
+        #expect(StateLock.isFile(fd, at: path))
+        unlink(path)
+        #expect(!StateLock.isFile(fd, at: path))
+        let replaced = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        defer { close(replaced) }
+        #expect(!StateLock.isFile(fd, at: path) && StateLock.isFile(replaced, at: path))
+    }
+
+    /// `uninstall` unlinks the lock file while it holds the lock. A process that was waiting on
+    /// it must not end up holding a lock on the unlinked file, which excludes nobody.
+    @Test func aWaiterOnAnUnlinkedLockFileLocksTheFileAtThePathInstead() throws {
+        let (home, file) = try Self.lockFile()
+        defer { withExtendedLifetime(home) {} }
+        let path = file.path(percentEncoded: false)
+        let elsewhere = try Self.lockElsewhere(file)
+        let outcome = WaiterOutcome()
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            defer { done.signal() }
+            do {
+                let held = try StateLock(file: file, deadline: 10).acquire(holder: Self.holder)
+                let current = StateLock.isFile(held.fd, at: path)
+                var excluded = false
+                do {
+                    let second = try StateLock(file: file, deadline: 0).acquire(holder: Self.holder)
+                    second.release()
+                } catch {
+                    excluded = true
+                }
+                held.release()
+                outcome.value.withLock { $0 = (current, excluded) }
+            } catch {}
+        }
+        // Long enough for the waiter to open the file and block in flock.
+        Thread.sleep(forTimeInterval: 0.3)
+        unlink(path)
+        flock(elsewhere, LOCK_UN)
+        close(elsewhere)
+        #expect(done.wait(timeout: .now() + 15) == .success)
+        let result = try #require(outcome.value.withLock { $0 })
+        #expect(result.current, "the waiter holds a lock on a file no path names")
+        #expect(result.excluded, "a second locker got in while the waiter held the lock")
     }
 
     @Test func releaseLetsTheNextAcquireThrough() throws {

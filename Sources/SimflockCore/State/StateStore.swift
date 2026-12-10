@@ -38,11 +38,10 @@ public struct StateStore: Sendable {
     /// is written. A missing state file reads as empty state; the state folder is created on
     /// first use. The closure gets the raw state: reconcile is the caller's.
     public func withLock<T>(_ body: (inout State, inout [Event]) throws -> T) throws -> T {
-        try createFolder()
         let waitStart = trace?.clock.now()
         let held: StateLock.Held
         do {
-            held = try lock.acquire(holder: processTable.currentProcess())
+            held = try lock.acquire(holder: processTable.currentProcess(), prepare: createFolder)
         } catch {
             if let trace, let waitStart {
                 trace.write("lock", [("waitSeconds", .double(trace.seconds(since: waitStart))), ("error", .string(Self.traceError(error)))])
