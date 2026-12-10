@@ -29,8 +29,8 @@ simulator count. Every simulator is slimmed with [SimSlim](https://github.com/Mo
 before its first boot, so it runs only the iOS services its task needs.
 
 > [!NOTE]
-> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init` and `hook` work end
-> to end. There is no `doctor` or `uninstall` command yet, and no Homebrew formula: install from
+> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init`, `doctor` and `hook`
+> work end to end. There is no `uninstall` command yet, and no Homebrew formula: install from
 > source.
 
 ## Features
@@ -100,6 +100,23 @@ same entries if you prefer to add them by hand.
 > [!IMPORTANT]
 > If you use Device Hub, turn off **Settings › Stop simulators on quit**, or quit it with Option
 > held. Otherwise quitting it shuts down every agent's simulator.
+
+### Check the install
+
+```bash
+simflock doctor --human
+```
+
+`doctor` reports what would stop a claim in the current folder (Xcode, the runtimes, SimSlim, the
+config file, the project's manifest), each setup item's state per agent with the command that sets
+it up, and the pool. Without `--human` it prints one JSON object, with `ok`, `problems` and
+`warnings`. It exits 0 whatever it finds.
+
+`simflock doctor --fix` repairs only what broke: it deletes pool simulators whose runtime is no
+longer installed, and points a skill link whose destination is gone at the skill folder again. It
+never writes a setup item, and it never deletes a dedicated simulator. When a signed-in dedicated
+simulator lost its record (the state folder was removed), `doctor` names it and
+`simflock doctor --adopt "<name>"` records it again, sign-in kept.
 
 ### Uninstall
 
@@ -276,6 +293,7 @@ the config file is its only switch.
 | `simflock status [--human]` | The pool, its claims and leases, and memory against the budget |
 | `simflock setup` | Config file, skill link, hooks and sandbox rule per agent; `--remove` takes them out |
 | `simflock init` | Write or update the project's `.simflock.json` |
+| `simflock doctor [--fix] [--human]` | Diagnose the Mac, the project and the pool; `--fix` repairs only what broke |
 | `simflock hook` | Entry point for Claude Code and Codex hooks; not run by hand |
 
 `simflock help <command>` shows every flag.
