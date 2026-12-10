@@ -32,7 +32,9 @@ SimSlim and that `simflock setup --skill` links through `opt/simflock`.
 
 ## A release
 
-1. Set `SimflockVersion.current`, tag `vX.Y.Z` and push the tag.
+1. Set `SimflockVersion.current`, tag `vX.Y.Z` and push the tag. A pre-release is
+   `X.Y.Z-rc.N` (or `alpha`, `beta`): Homebrew reads `-dev` out of a tag as `X.Y.Z` itself, so `brew upgrade` would never
+   move past it, and its bottle release would take the final version's name.
 2. In the tap, on a branch: copy `Formula/simflock.rb`, with `url` set to the tag's archive and
    `sha256` to its checksum (`curl -sL <url> | shasum -a 256`). Open a pull request.
 3. `Formula` builds the bottle and uploads it as an artifact. When it is green, run

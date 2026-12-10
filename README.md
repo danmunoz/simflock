@@ -29,8 +29,8 @@ simulator count. Every simulator is slimmed with [SimSlim](https://github.com/Mo
 before its first boot, so it runs only the iOS services its task needs.
 
 > [!NOTE]
-> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
-> `uninstall` and `hook` work end to end. There is no Homebrew formula yet: install from source.
+> **Release candidate (0.1.0-rc.1).** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
+> `uninstall` and `hook` work end to end.
 
 ## Features
 
@@ -67,7 +67,7 @@ before its first boot, so it runs only the iOS services its task needs.
 ## Install
 
 > [!NOTE]
-> The Homebrew formula is published with v0.1. Until then, install from source.
+> The formula installs the release candidate, 0.1.0-rc.1, until v0.1.0 is out.
 
 ```sh
 brew install danmunoz/tap/simflock
