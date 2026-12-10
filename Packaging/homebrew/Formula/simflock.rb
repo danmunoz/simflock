@@ -1,0 +1,65 @@
+# simflock: a shared pool of slim iOS simulators for coding agents.
+#
+# The source of this formula is Packaging/homebrew/Formula/simflock.rb in the simflock
+# repository; the tap holds a copy. A release sets `url` and `sha256`; the tap's CI adds the
+# `bottle do` block (Packaging/homebrew/README.md).
+#
+# SimSlim is a resource, not a dependency: Homebrew does not tap another tap for a dependency
+# (spike F6), and simflock runs only the SimSlim it was tested with, from its own libexec.
+class Simflock < Formula
+  desc "Shared pool of slim iOS simulators for coding agents"
+  homepage "https://github.com/danmunoz/simflock"
+  url "https://github.com/danmunoz/simflock/archive/refs/tags/v0.1.0.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  license "MIT"
+  head "https://github.com/danmunoz/simflock.git", branch: "main"
+
+  depends_on "go" => :build
+  depends_on xcode: ["27.0", :build]
+  depends_on arch: :arm64
+  depends_on macos: :golden_gate
+
+  # The exact SimSlim simflock is tested with (SimSlim.testedVersion in SimflockCore). A new
+  # SimSlim reaches users when this resource moves, after the real-simulator suite passes on it.
+  resource "simslim" do
+    url "https://github.com/mobai-app/simslim/archive/refs/tags/v0.15.0.tar.gz"
+    sha256 "6384ae0995759a12993ae74d398d770e977d3b6536740311b6fb8ca30abe43a4"
+  end
+
+  def install
+    system "swift", "build", "--disable-sandbox", "--configuration", "release", "--product", "simflock"
+    bin.install ".build/release/simflock"
+
+    # simflock runs ../libexec/simslim from the real path of its binary, never a simslim on the PATH.
+    simslim = resource("simslim")
+    simslim.stage do
+      ldflags = "-s -w -X main.version=#{simslim.version}"
+      system "go", "build", *std_go_args(output: libexec/"simslim", ldflags:), "./cmd/simslim"
+      libexec.install "LICENSE" => "simslim-LICENSE"
+    end
+
+    # `simflock setup --skill` links ~/.claude/skills/simflock and ~/.agents/skills/simflock
+    # to opt/simflock/share/simflock/skills/simflock, which survives `brew upgrade`.
+    (pkgshare/"skills").install "skills/simflock"
+  end
+
+  def caveats
+    <<~EOS
+      Set simflock up for your coding agents (skill link, hooks, sandbox rule):
+        simflock setup
+      Check the install at any time:
+        simflock doctor --human
+
+      Before `brew uninstall simflock`, run:
+        simflock uninstall
+      It deletes the simulators, settings entries and state simflock made.
+      `brew uninstall` alone leaves them behind.
+    EOS
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/simflock --version")
+    assert_match resource("simslim").version.to_s, shell_output("#{libexec}/simslim --version")
+    assert_path_exists pkgshare/"skills/simflock/SKILL.md"
+  end
+end
