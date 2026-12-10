@@ -1,6 +1,6 @@
 import Foundation
 
-/// The checks for a future `doctor` command: what would stop a `claim` in this folder before it reaches the
+/// The first part of `doctor`: what would stop a `claim` in this folder before it reaches the
 /// pool. Takes no lock, reads no state and changes nothing; lists device types and runtimes once.
 ///
 /// Not here: the pool's own checks (which need the state) and each `setup` item's state per
@@ -43,7 +43,24 @@ public enum Preflight {
         public var isSandboxed: Bool { problems.contains { $0.error.id == .sandboxed } }
     }
 
+    /// What the checks read on the way, for `doctor` to show: each is nil when its check failed
+    /// (or, for `request`, when one before it did).
+    public struct Findings: Sendable {
+        public var simslim: URL?
+        public var config: Config?
+        public var checkout: Checkout?
+        public var manifest: Manifest?
+        public var catalog: DeviceCatalog?
+        /// What a plain `claim` here resolves to.
+        public var request: ResolvedRequest?
+    }
+
     public static func run(_ dependencies: Dependencies) -> Report {
+        inspect(dependencies).report
+    }
+
+    /// `run`, with what the checks read.
+    public static func inspect(_ dependencies: Dependencies) -> (report: Report, findings: Findings) {
         var problems: [Problem] = []
         func check<T>(_ check: Check, _ body: () throws(SimflockError) -> T) -> T? {
             do {
@@ -53,7 +70,7 @@ public enum Preflight {
                 return nil
             }
         }
-        _ = check(.simslim) { () throws(SimflockError) in
+        let simslim = check(.simslim) { () throws(SimflockError) in
             try SimSlim.locate(environment: dependencies.environment, executableURL: dependencies.executableURL)
         }
         let config = check(.config) { () throws(SimflockError) in try Config.load(paths: dependencies.paths) }
@@ -62,12 +79,16 @@ public enum Preflight {
             return (checkout, try Manifest.find(for: checkout))
         }
         let catalog = check(.simctl) { () throws(SimflockError) in try dependencies.simctl.catalog() }
+        var request: ResolvedRequest?
         if let config, let inputs, let catalog {
-            _ = check(.defaultRequest) { () throws(SimflockError) in
+            request = check(.defaultRequest) { () throws(SimflockError) in
                 try RequestResolver(catalog: catalog, config: config)
                     .resolve(RequestArguments(command: "claim"), checkout: inputs.0, manifest: inputs.1)
             }
         }
-        return Report(problems: problems)
+        let findings = Findings(
+            simslim: simslim, config: config, checkout: inputs?.0, manifest: inputs?.1, catalog: catalog, request: request
+        )
+        return (Report(problems: problems), findings)
     }
 }

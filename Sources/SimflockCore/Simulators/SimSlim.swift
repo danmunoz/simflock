@@ -123,7 +123,8 @@ public struct SimSlim: Sendable {
 
     /// `simslim --version` is `testedVersion` or one of its patch versions, else `setup`: a
     /// SimSlim upgraded after the install must not slim with profiles it reads differently.
-    func checkVersion(_ tool: SimulatorTool) throws(SimflockError) {
+    @discardableResult
+    func checkVersion(_ tool: SimulatorTool) throws(SimflockError) -> String {
         let result = try tool.timed(["--version"], simctl.callTimeouts.verify, .setup)
         let found = Self.version(in: result.stdoutText)
         guard let found, found == Self.testedVersion || found.hasPrefix(Self.testedVersion + ".") else {
@@ -134,6 +135,13 @@ public struct SimSlim: Sendable {
                     + "Scripts/install-local.sh again."
             )
         }
+        return found
+    }
+
+    /// The version of the SimSlim simflock runs, for `doctor`; `setup` when it is missing or not
+    /// a tested version, as `on` would fail.
+    public func version() throws(SimflockError) -> String {
+        try checkVersion(try located.get())
     }
 
     /// The first word of `--version`'s output that starts with a digit.

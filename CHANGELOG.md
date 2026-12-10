@@ -25,6 +25,18 @@ First public version, in development (0.1.0-dev).
   end of any agent, not only at the next simflock command, so a long test needs its hourly
   renewal. The reconcile only try-locks (no waiting, so a burst of session ends cannot crowd out
   the one that holds claims); a held lock or a failed listing is a quiet skip.
+- `doctor`: one JSON object (text with `--human`) with what would stop a claim here, the tools and
+  their versions, the runtimes, the project and its manifest, memory and disk, the pool, and each
+  setup item's state per agent with the command that sets it up. It exits 0 whatever it finds, and
+  it writes no setup item. It reports pool simulators on runtimes that are no longer installed,
+  dedicated simulators on older runtimes, a skill link whose destination is gone, an agent whose
+  sandbox has no simflock rule, and claims whose `--device` or `--runtime` differ from the
+  project's manifest.
+- `doctor --fix` deletes pool simulators whose runtime is no longer installed (never a dedicated
+  one, never one a claim holds) and re-points a skill link whose destination is gone.
+- `doctor --adopt "<name>"` records a listed simulator named like a dedicated one
+  (`simflock <project> account`) that has no record, so a project keeps its signed-in simulator
+  after the state folder was lost. Until then a claim of that set fails with `prepare_failed`.
 - `claim --app` matches bundle IDs ignoring case, and when no simulator has the app prints
   `projectApps` (after `appElsewhere`): the apps this project's simulators had (no test runners,
   at most 5), so a wrong ID can be corrected.

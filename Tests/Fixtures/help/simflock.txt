@@ -19,6 +19,8 @@ SUBCOMMANDS:
                           rule.
   init                    Write or update this project's .simflock.json: the device, runtime and
                           default set of a plain claim.
+  doctor                  Diagnose this Mac, this project and the pool; --fix repairs only what
+                          broke.
   hook                    Run as a Claude Code or Codex hook; reads the hook JSON on stdin.
 
   See 'simflock help <subcommand>' for detailed help.
