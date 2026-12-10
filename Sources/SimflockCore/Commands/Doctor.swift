@@ -147,10 +147,18 @@ public enum DoctorCommand {
                 if let adopted {
                     report.fixed?.append(.init(fix: "adopt", subject: "\(adopted.name) (\(adopted.udid))", result: "adopted", message: nil))
                 }
-                let me = dependencies.processTable.currentProcess()
-                report.fixed? += RuntimeMissingWork(
-                    store: dependencies.stateStore, simctl: dependencies.simctl, clock: dependencies.clock, me: me
-                ).run(targets)
+                let work = MarkedDeleteWork(
+                    store: dependencies.stateStore, simctl: dependencies.simctl, clock: dependencies.clock,
+                    me: dependencies.processTable.currentProcess(), reason: DoctorRepair.deleteReason
+                )
+                report.fixed? += targets.map { target in
+                    let subject = "\(target.name) (\(target.udid))"
+                    switch work.run(target) {
+                    case .deleted, .notFound: return .init(fix: "delete", subject: subject, result: "deleted", message: nil)
+                    case let .failed(message): return .init(fix: "delete", subject: subject, result: "failed", message: message)
+                    case let .skipped(message): return .init(fix: "delete", subject: subject, result: "skipped", message: message)
+                    }
+                }
             } catch {
                 if request.adopt != nil { throw error }
                 poolFailed(Output.simflockError(for: error), &report)

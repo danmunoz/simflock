@@ -204,7 +204,8 @@ public struct Simctl: Sendable {
     public enum DeleteOutcome: Sendable, Equatable { case deleted, notFound }
 
     /// `simctl delete <udid>` within `callTimeouts.delete`, never `delete all` or `delete
-    /// unavailable`. simflock deletes only a simulator it recorded (an eviction).
+    /// unavailable`. simflock deletes only a simulator it recorded (an eviction, `doctor --fix`,
+    /// `uninstall`), and `uninstall` the strays named like its own after listing them apart.
     public func delete(_ udid: String) throws(SimflockError) -> DeleteOutcome {
         let arguments = ["delete", udid]
         let result = try timed(arguments, callTimeouts.delete)

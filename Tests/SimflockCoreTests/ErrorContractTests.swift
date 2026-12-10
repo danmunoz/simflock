@@ -16,6 +16,8 @@ private let designTable: [String: (action: String, exit: Int32)] = [
     "prepare_failed": ("tell_owner", 12),
     "erase_dedicated": ("tell_owner", 12),
     "dedicated_runtime_missing": ("tell_owner", 12),
+    "claims_live": ("tell_owner", 12),
+    "owner_only": ("tell_owner", 12),
     "usage": ("fix_command", 64),
     "internal": ("report_bug", 1),
 ]

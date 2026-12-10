@@ -110,6 +110,7 @@ public enum RewriteTable {
         Case("simflock hook", nil),
         Case("simflock doctor --fix", nil),
         Case("simflock setup --recommended", nil),
+        Case("simflock uninstall --yes", nil),
         Case("simflock --version", nil),
         Case("simflock --help claim", nil),
         Case("simflock Claim base", nil),

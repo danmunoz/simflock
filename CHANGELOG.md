@@ -34,6 +34,17 @@ First public version, in development (0.1.0-dev).
   project's manifest.
 - `doctor --fix` deletes pool simulators whose runtime is no longer installed (never a dedicated
   one, never one a claim holds) and re-points a skill link whose destination is gone.
+- `uninstall`: undoes `setup` and deletes what simflock made on the Mac, Homebrew's files aside:
+  the recorded simulators (dedicated ones first), simulators named like simflock's with no record
+  (listed apart), the skill links that point at simflock's skill folder, the hooks and sandbox
+  rules `setup` wrote (with a `.bak` copy), the config file and its folder when empty, and last
+  the state folder. Anything else at those paths is listed and kept, and so are the
+  `.simflock.json` manifests of the checkouts it recorded, which it lists. In a terminal it asks;
+  without one it needs `--yes`; `--dry-run` changes nothing. It refuses while claims are live
+  (new error `claims_live`, `tell_owner`) unless `--force`, and a failure part-way prints
+  `"result": "incomplete"` and keeps the state folder, so a second run finishes. Only the owner
+  runs it: inside a Claude Code or Codex session it deletes nothing, whatever the flags (new
+  error `owner_only`, `tell_owner`), and only `--dry-run` works there.
 - `doctor --adopt "<name>"` records a listed simulator named like a dedicated one
   (`simflock <project> account`) that has no record, so a project keeps its signed-in simulator
   after the state folder was lost. Until then a claim of that set fails with `prepare_failed`.

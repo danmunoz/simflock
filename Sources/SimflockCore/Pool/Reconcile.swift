@@ -34,6 +34,8 @@ public enum DropReason: String, Sendable, CaseIterable {
     case neverCreated = "never_created"
     /// A name-only record whose creator died, and more than one simulator has that name.
     case nameAmbiguous = "name_ambiguous"
+    /// `uninstall` forgot a reserved name no simulator has taken yet.
+    case uninstall
 }
 
 /// What reconcile returns: the state to write, the events to log after the write, and the slow

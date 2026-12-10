@@ -22,13 +22,15 @@ public struct SystemEnvironment: Environment {
     #endif
 
     /// The variables tests use to replace the tools simflock runs, the skill it links, where it
-    /// keeps its files and its limits. A release build ignores them: `setup --sandbox` lets agents
-    /// run simflock outside their sandbox, so a variable naming a program to run would let anything
-    /// out with it.
+    /// keeps its files and its limits, and to make a real `uninstall` from inside an agent
+    /// session. A release build ignores them: `setup --sandbox` lets agents run simflock outside
+    /// their sandbox, so a variable naming a program to run would let anything out with it, and
+    /// one that says "the owner is calling" would let an agent uninstall.
     public static let testVariables: Set<String> = [
         Simctl.overrideVariable, SimSlim.overrideVariable, SkillFolder.overrideVariable,
         Paths.homeVariable, Paths.configVariable, Timing.overrideVariable,
         SystemMemory.overrideVariable, SystemMemoryPressure.overrideVariable, AgentDetection.applicationsVariable,
+        UninstallCommand.ownerOverrideVariable,
     ]
 
     public func value(_ name: String) -> String? {

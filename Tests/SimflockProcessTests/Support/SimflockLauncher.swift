@@ -55,6 +55,12 @@ enum SimflockLauncher {
         if pinsRAM, environment[SystemMemory.overrideVariable] == nil {
             environment[SystemMemory.overrideVariable] = String(testRAMGB)
         }
+        // The suite may run under Codex, an ancestor of every simflock it starts: `uninstall`
+        // would refuse them all (`owner_only`) unless told the owner calls. A test of that
+        // refusal passes its own value.
+        if environment[UninstallCommand.ownerOverrideVariable] == nil {
+            environment[UninstallCommand.ownerOverrideVariable] = "1"
+        }
         // `setup` writes agent settings under HOME: never the real one (a test passes its own in `extra`).
         environment["HOME"] = extra["HOME"] ?? hermetic.home.path(percentEncoded: false)
         environment[Paths.homeVariable] = hermetic.home.path(percentEncoded: false)

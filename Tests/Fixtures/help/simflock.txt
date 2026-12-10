@@ -21,6 +21,8 @@ SUBCOMMANDS:
                           default set of a plain claim.
   doctor                  Diagnose this Mac, this project and the pool; --fix repairs only what
                           broke.
+  uninstall               Undo setup and delete simflock's simulators, config file and state;
+                          Homebrew's files stay.
   hook                    Run as a Claude Code or Codex hook; reads the hook JSON on stdin.
 
   See 'simflock help <subcommand>' for detailed help.

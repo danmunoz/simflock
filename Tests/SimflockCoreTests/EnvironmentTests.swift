@@ -19,6 +19,12 @@ import Testing
         }
     }
 
+    /// It lets an agent session make a real `uninstall`, so no installed build may read it.
+    @Test func theVariableThatSaysTheOwnerIsCallingIsTestOnly() {
+        #expect(SystemEnvironment.testVariables.contains(UninstallCommand.ownerOverrideVariable))
+        #expect(SystemEnvironment(readsTestVariables: false).value(UninstallCommand.ownerOverrideVariable) == nil)
+    }
+
     @Test func testsRunADebugBuild() {
         #expect(SystemEnvironment.isDebugBuild)
         #expect(SystemEnvironment().readsTestVariables)

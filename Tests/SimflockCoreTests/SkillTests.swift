@@ -56,10 +56,11 @@ import Testing
 
     /// `--agent` and the hook's rewrite are the hook's business, not the skill's. Nor does the
     /// skill name the version: the file would change
-    /// on every release.
+    /// on every release. `uninstall` is the owner's, never an agent's step.
     @Test func neverNamesDoctorAgentFlagHookOrVersion() throws {
         let text = SkillText.body
         #expect(!text.contains("doctor"))
+        #expect(!text.contains("uninstall"))
         #expect(!text.contains("--agent"))
         #expect(!text.lowercased().contains("hook"))
         #expect(!text.contains(SimflockVersion.current))

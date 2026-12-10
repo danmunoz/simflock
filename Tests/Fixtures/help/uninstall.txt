@@ -1,0 +1,23 @@
+OVERVIEW: Undo setup and delete simflock's simulators, config file and state; Homebrew's files
+stay.
+
+It deletes, in this order: the simulators simflock recorded (dedicated ones first: they may hold a
+sign-in), the simulators named like simflock's that it has no record of (listed apart), the skill
+links that point at simflock's skill folder, the hooks and sandbox rules setup wrote in agent
+settings (a file is copied to <file>.bak first), the config file, and last the state folder.
+Anything else at those paths is listed and kept. Then it lists the .simflock.json manifests it
+leaves in the checkouts it recorded. In a terminal it shows all of this and asks, and asks again
+for each agent's settings; without a terminal it needs --yes and prints one JSON object. It refuses
+while claims are live, and inside a Claude Code or Codex session (owner_only): there only --dry-run
+works. Run it before brew uninstall.
+
+USAGE: simflock uninstall [--force] [--dry-run] [--yes]
+
+OPTIONS:
+  --force                 Release live claims first. This ends the work of the agents that hold
+                          them.
+  --dry-run               List what it would delete and change nothing.
+  --yes                   Do not ask. Without a terminal, uninstall deletes nothing unless this is
+                          given.
+  --version               Show the version.
+  -h, --help              Show help information.

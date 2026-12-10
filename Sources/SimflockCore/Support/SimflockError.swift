@@ -34,6 +34,10 @@ public enum ErrorID: String, Sendable, CaseIterable {
     case prepareFailed = "prepare_failed"
     case eraseDedicated = "erase_dedicated"
     case dedicatedRuntimeMissing = "dedicated_runtime_missing"
+    /// `uninstall` while claims are live, without `--force`.
+    case claimsLive = "claims_live"
+    /// `uninstall` run from inside an agent session: only the owner runs it.
+    case ownerOnly = "owner_only"
     // fix_command
     case usage
     // report_bug
@@ -45,7 +49,7 @@ public enum ErrorID: String, Sendable, CaseIterable {
         case .poolBusy, .budgetFull, .memoryPressure, .preparing, .lockTimeout, .simctlTimeout:
             .retry
         case .setup, .sandboxed, .manifestInvalid, .prepareFailed, .eraseDedicated,
-            .dedicatedRuntimeMissing:
+            .dedicatedRuntimeMissing, .claimsLive, .ownerOnly:
             .tellOwner
         case .usage:
             .fixCommand

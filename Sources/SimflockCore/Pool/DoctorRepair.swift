@@ -32,11 +32,7 @@ public struct StrayRow: Sendable, Equatable {
 /// shuts down a dedicated simulator.
 enum DoctorRepair {
     /// A pool simulator `--fix` deletes, marked `busy` for this process.
-    struct Target: Sendable, Equatable {
-        var udid: String
-        var name: String
-        var up: Bool
-    }
+    typealias Target = MarkedDelete.Target
 
     static let deleteReason = "runtime_missing"
 
@@ -62,20 +58,13 @@ enum DoctorRepair {
     }
 
     /// Under the lock: marks every pool simulator on a missing runtime that nothing holds, for
-    /// the delete that follows the unlock. The mark is an eviction's (`evict` while it must be
-    /// shut down first, then `delete`), so reconcile treats a killed `doctor` as a killed evictor.
+    /// the delete that follows the unlock (`MarkedDelete`).
     static func markRuntimeMissing(_ state: inout State, context: CommandSkeleton.Context, catalog: DeviceCatalog) -> [Target] {
         let listed = Reconcile.index(context.listings.devices)
         let rows = runtimeMissing(in: state, listed: listed, catalog: catalog).filter { $0.held == nil }
-        var targets: [Target] = []
-        for row in rows {
-            guard let index = state.simulators.firstIndex(where: { $0.udid == row.udid }) else { continue }
-            let up = listed[row.udid]?.state.isRunning == true
-            state.simulators[index].busy = BusyMark(owner: context.me, step: up ? .evict : .delete, prepare: false, started: context.now)
-            state.simulators[index].warmSince = nil
-            targets.append(Target(udid: row.udid, name: row.name, up: up))
+        return rows.compactMap { row in
+            state.simulators.firstIndex { $0.udid == row.udid }.flatMap { MarkedDelete.mark(&state, at: $0, listed: listed[row.udid], context: context) }
         }
-        return targets
     }
 
     // MARK: Dedicated strays
@@ -155,83 +144,5 @@ enum DoctorRepair {
             ("reason", "adopt"), ("project", .string(project)),
         ]))
         return stray
-    }
-}
-
-/// The slow part of `doctor --fix` on the pool, after the unlock: shuts down (when it is up)
-/// and deletes each simulator `DoctorRepair.markRuntimeMissing` marked, then drops its record.
-struct RuntimeMissingWork {
-    let store: StateStore
-    let simctl: Simctl
-    let clock: any Clock
-    let me: ProcessRef
-
-    func run(_ targets: [DoctorRepair.Target]) -> [DoctorReport.Fixed] {
-        targets.map(run)
-    }
-
-    private func run(_ target: DoctorRepair.Target) -> DoctorReport.Fixed {
-        let started = clock.now()
-        var deleteBegan = !target.up
-        do {
-            if target.up {
-                _ = try simctl.shutdown(target.udid)
-                guard try mark(target.udid, step: .delete) else { return fixed(target, "skipped", "its mark was lost to another simflock") }
-                deleteBegan = true
-            }
-            let outcome = try simctl.delete(target.udid)
-            let elapsed = StepTimer.seconds(from: started, to: clock.now())
-            try store.withLock { state, events in
-                guard let index = mine(target.udid, in: state) else { return }
-                state.simulators.remove(at: index)
-                events.append(event(target, result: outcome == .deleted ? "deleted" : "not_found", seconds: elapsed, message: nil))
-            }
-            return fixed(target, "deleted", nil)
-        } catch {
-            let failure = Output.simflockError(for: error)
-            let elapsed = StepTimer.seconds(from: started, to: clock.now())
-            // A delete that began may still land: the record never returns to the pool.
-            let began = deleteBegan
-            try? store.withLock { state, events in
-                guard let index = mine(target.udid, in: state) else { return }
-                state.simulators[index].busy = nil
-                if began { state.simulators[index].evicting = true }
-                events.append(event(target, result: "failed", seconds: elapsed, message: failure.message))
-            }
-            return fixed(target, "failed", failure.message)
-        }
-    }
-
-    private func mark(_ udid: String, step: BusyStep) throws -> Bool {
-        let now = Milliseconds.canonical(clock.now())
-        return try store.withLock { state, _ -> Bool in
-            guard let index = mine(udid, in: state) else { return false }
-            state.simulators[index].busy?.step = step
-            state.simulators[index].busy?.started = now
-            return true
-        }
-    }
-
-    private func mine(_ udid: String, in state: State) -> Int? {
-        state.simulators.firstIndex { record in
-            record.udid == udid && record.busy?.owner == me && record.busy?.claimKey == nil
-                && (record.busy?.step == .evict || record.busy?.step == .delete)
-        }
-    }
-
-    private func fixed(_ target: DoctorRepair.Target, _ result: String, _ message: String?) -> DoctorReport.Fixed {
-        DoctorReport.Fixed(fix: "delete", subject: "\(target.name) (\(target.udid))", result: result, message: message)
-    }
-
-    /// `delete`: `udid`, `name`, `reason` (`runtime_missing`), `result` (`deleted`, `not_found`,
-    /// `failed` with `message`), `seconds`.
-    private func event(_ target: DoctorRepair.Target, result: String, seconds: Double, message: String?) -> Event {
-        var fields: [(String, JSONValue)] = [
-            ("udid", .string(target.udid)), ("name", .string(target.name)), ("reason", .string(DoctorRepair.deleteReason)),
-            ("result", .string(result)),
-        ]
-        if let message { fields.append(("message", .string(message))) }
-        fields.append(("seconds", .double(seconds)))
-        return Event(.delete, fields: fields)
     }
 }

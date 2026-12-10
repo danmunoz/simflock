@@ -15,6 +15,7 @@ struct Simflock: ParsableCommand {
             SetupCommand.self,
             InitCommand.self,
             DoctorCommand.self,
+            UninstallCommand.self,
             HookCommand.self,
         ]
     )
