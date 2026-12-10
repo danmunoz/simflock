@@ -29,9 +29,8 @@ simulator count. Every simulator is slimmed with [SimSlim](https://github.com/Mo
 before its first boot, so it runs only the iOS services its task needs.
 
 > [!NOTE]
-> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init`, `doctor` and `hook`
-> work end to end. There is no `uninstall` command yet, and no Homebrew formula: install from
-> source.
+> **In development (0.1.0-dev).** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
+> `uninstall` and `hook` work end to end. There is no Homebrew formula yet: install from source.
 
 ## Features
 
@@ -120,9 +119,27 @@ simulator lost its record (the state folder was removed), `doctor` names it and
 
 ### Uninstall
 
-`simflock setup --remove` takes out what `setup` wrote, with the same item flags and `--dry-run`.
-`Scripts/install-local.sh --remove` takes the install out. It first runs `simflock setup --remove`,
-so no hook is left calling a missing binary. `config.json` and the state folder stay.
+```bash
+simflock uninstall --dry-run   # what it would delete
+simflock uninstall             # in a terminal: shows it all and asks
+```
+
+`uninstall` removes everything simflock made on the Mac, in this order: the simulators it
+recorded (dedicated ones first, since they may hold a sign-in), simulators named like its own
+that it has no record of (listed apart), the skill links that point at its skill folder, the
+hooks and sandbox rules `setup` wrote (each settings file copied to `<file>.bak` first), the
+config file, and last the state folder. Anything else at those paths is listed and kept. It then
+lists the `.simflock.json` manifests it leaves in your projects. It refuses while agents hold
+claims; `--force` releases them first. Without a terminal it needs `--yes`. Run it before
+removing the binary: a failure part-way leaves the state folder, and running it again finishes.
+
+Run it yourself, in a terminal of your own. Inside a Claude Code or Codex session it deletes
+nothing, whatever the flags, and fails with `owner_only`; there only `--dry-run` works.
+
+`simflock setup --remove` takes out only what `setup` wrote, with the same item flags and
+`--dry-run`. `Scripts/install-local.sh --remove` takes a local install out. It first runs
+`simflock setup --remove`, so no hook is left calling a missing binary; `config.json`, the state
+folder and the simulators stay unless you run `simflock uninstall` first.
 
 ## Quick start
 
@@ -294,6 +311,7 @@ the config file is its only switch.
 | `simflock setup` | Config file, skill link, hooks and sandbox rule per agent; `--remove` takes them out |
 | `simflock init` | Write or update the project's `.simflock.json` |
 | `simflock doctor [--fix] [--human]` | Diagnose the Mac, the project and the pool; `--fix` repairs only what broke |
+| `simflock uninstall [--dry-run] [--force] [--yes]` | Undo `setup` and delete simflock's simulators, config file and state |
 | `simflock hook` | Entry point for Claude Code and Codex hooks; not run by hand |
 
 `simflock help <command>` shows every flag.
