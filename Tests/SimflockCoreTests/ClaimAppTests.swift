@@ -14,12 +14,12 @@ extension ClaimTests {
     @Test func claimAppMatchesTheBundleIDIgnoringCase() throws {
         let warm = B.device(1, .booted)
         var shut = B.device(2, .shutdown)
-        shut.userApps = ["com.dmdev.fossilVault"]
+        shut.userApps = ["org.simflock.SampleApp"]
         let bench = B([warm, shut])
         try bench.write(State(simulators: [
-            appRecord(warm, apps: nil, lastUsed: -1), appRecord(shut, apps: ["com.dmdev.fossilVault"], lastUsed: -500),
+            appRecord(warm, apps: nil, lastUsed: -1), appRecord(shut, apps: ["org.simflock.SampleApp"], lastUsed: -500),
         ]))
-        let result = try bench.claim(ClaimArguments(app: "com.dmdev.fossilvault"))
+        let result = try bench.claim(ClaimArguments(app: "org.simflock.sampleapp"))
         #expect(result.udid == shut.udid && result.appInstalled == true)
         #expect(try object(result)["projectApps"] == nil)
     }
@@ -29,10 +29,10 @@ extension ClaimTests {
         let other = B.device(2, .shutdown)
         let bench = B([free, other])
         try bench.write(State(
-            simulators: [appRecord(free, apps: nil), appRecord(other, apps: ["com.dmdev.fossilVault"])],
+            simulators: [appRecord(free, apps: nil), appRecord(other, apps: ["org.simflock.SampleApp"])],
             claims: [Pool.claim(2, id: "c-0000beef")]  // held, so the claim cannot take it
         ))
-        let result = try bench.claim(ClaimArguments(app: "COM.DMDEV.FOSSILVAULT"))
+        let result = try bench.claim(ClaimArguments(app: "ORG.SIMFLOCK.SAMPLEAPP"))
         #expect(result.appInstalled == false && result.appElsewhere.map(\.name) == ["simflock base 2"])
         #expect(result.projectApps == nil)
     }
@@ -43,14 +43,14 @@ extension ClaimTests {
         let bench = B([free] + others)
         try bench.write(State(simulators: [
             projectRecord(free, apps: nil),
-            projectRecord(others[0], apps: ["com.dmdev.fossilVault", "com.dmdev.FossilVaultUITests.xctrunner"]),
-            projectRecord(others[1], apps: ["com.dmdev.fossilVault", "com.x.b", "com.x.a"], project: "another"),
+            projectRecord(others[0], apps: ["org.simflock.SampleApp", "org.simflock.SampleAppUITests.xctrunner"]),
+            projectRecord(others[1], apps: ["org.simflock.SampleApp", "com.x.b", "com.x.a"], project: "another"),
         ]))
-        let result = try bench.claim(ClaimArguments(app: "com.danmunoz.FossilVault"))
+        let result = try bench.claim(ClaimArguments(app: "org.example.SampleApp"))
         #expect(result.appInstalled == false && result.appElsewhere.isEmpty)
-        #expect(result.projectApps == ["com.dmdev.fossilVault"])
+        #expect(result.projectApps == ["org.simflock.SampleApp"])
         let json = try object(result)
-        #expect(json["projectApps"] as? [String] == ["com.dmdev.fossilVault"])
+        #expect(json["projectApps"] as? [String] == ["org.simflock.SampleApp"])
         let keys = result.json.compact
         let elsewhere = try #require(keys.range(of: #""appElsewhere""#)).lowerBound
         let project = try #require(keys.range(of: #""projectApps""#)).lowerBound
@@ -62,7 +62,7 @@ extension ClaimTests {
         let free = B.device(1, .booted)
         let bench = B([free])
         try bench.write(State(simulators: [projectRecord(free, apps: ["com.other.app"], project: "another")]))
-        let result = try bench.claim(ClaimArguments(app: "com.danmunoz.FossilVault"))
+        let result = try bench.claim(ClaimArguments(app: "org.example.SampleApp"))
         #expect(result.appInstalled == false && result.appElsewhere.isEmpty)
         #expect(result.projectApps == [])
     }
@@ -71,10 +71,10 @@ extension ClaimTests {
         // Real use, 2026-12-08: the wrong ID got base 1, the only simulator with the project's app.
         let free = B.device(1, .booted)
         let bench = B([free])
-        try bench.write(State(simulators: [projectRecord(free, apps: ["com.dmdev.fossilVault"])]))
-        let result = try bench.claim(ClaimArguments(app: "com.danmunoz.FossilVault"))
+        try bench.write(State(simulators: [projectRecord(free, apps: ["org.simflock.SampleApp"])]))
+        let result = try bench.claim(ClaimArguments(app: "org.example.SampleApp"))
         #expect(result.appInstalled == false && result.appElsewhere.isEmpty)
-        #expect(result.projectApps == ["com.dmdev.fossilVault"])
+        #expect(result.projectApps == ["org.simflock.SampleApp"])
     }
 
     @Test func projectAppsKeepsAtMostFiveEachOnce() throws {
