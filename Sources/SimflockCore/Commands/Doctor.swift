@@ -342,9 +342,8 @@ public enum DoctorCommand {
             case .notSetUp:
                 return .init(item: item, path: path, state: "not_set_up", command: item.command)
             case .setUp:
-                let trust = item == SetupItemID(.hooks, .codex)
-                    ? "it runs only once it is trusted in Codex's /hooks, which simflock cannot see" : nil
-                return .init(item: item, path: path, state: "set_up", detail: trust)
+                guard item == SetupItemID(.hooks, .codex) else { return .init(item: item, path: path, state: "set_up") }
+                return .init(item: item, path: path, state: "set_up", detail: codexTrust(planner.files, &report))
             case let .different(what):
                 return .init(item: item, path: path, state: "different", detail: what, command: item.command + " --overwrite")
             case let .unavailable(why):
@@ -356,6 +355,41 @@ public enum DoctorCommand {
                 : error.message
             report.warnings.append(.init(check: "settings", message: reason))
             return .init(item: item, path: path, state: "unreadable", detail: error.message)
+        }
+    }
+
+    /// Codex runs its hook only once `/hooks` has trusted it; an untrusted one is a warning.
+    private static func codexTrust(_ files: AgentFiles, _ report: inout DoctorReport) -> String {
+        let hooks = files.codexHooks.path(percentEncoded: false)
+        let config = files.codexConfig.path(percentEncoded: false)
+        func warn(_ why: String, _ fix: String) {
+            report.warnings.append(.init(
+                check: "codex_hook_trust",
+                message: "Codex does not run the simflock hook in \(hooks): \(why), so ending a Codex session does not "
+                    + "release its claims. \(fix)"
+            ))
+        }
+        switch CodexHookTrust.read(files: files) {
+        case .trusted:
+            return "trusted in Codex's /hooks"
+        case .untrusted:
+            warn("\(config) records no trust for it", "In Codex, open /hooks and trust it.")
+            return "not trusted in Codex's /hooks yet, so Codex does not run it"
+        case .modified:
+            warn(
+                "the trust \(config) records at its place is for another entry (it changed since, or another hook was "
+                    + "trusted there)",
+                "In Codex, open /hooks and trust it again."
+            )
+            return "trusted in Codex's /hooks for another entry, so Codex asks again and does not run it"
+        case .disabled:
+            warn("it is turned off in Codex's /hooks", "In Codex, open /hooks and turn it on.")
+            return "turned off in Codex's /hooks, so Codex does not run it"
+        case let .unknown(why):
+            return "it runs only once it is trusted in Codex's /hooks; \(files.codexConfig.path(percentEncoded: false)) "
+                + "does not read, so simflock cannot tell: \(why)"
+        case nil:
+            return "it runs only once it is trusted in Codex's /hooks"
         }
     }
 

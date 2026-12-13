@@ -30,8 +30,8 @@ First public version; the release candidate is 0.1.0-rc.1.
   setup item's state per agent with the command that sets it up. It exits 0 whatever it finds, and
   it writes no setup item. It reports pool simulators on runtimes that are no longer installed,
   dedicated simulators on older runtimes, a skill link whose destination is gone, an agent whose
-  sandbox has no simflock rule, and claims whose `--device` or `--runtime` differ from the
-  project's manifest.
+  sandbox has no simflock rule, a Codex hook not yet trusted in `/hooks`, and claims whose
+  `--device` or `--runtime` differ from the project's manifest.
 - `doctor --fix` deletes pool simulators whose runtime is no longer installed (never a dedicated
   one, never one a claim holds) and re-points a skill link whose destination is gone.
 - `uninstall`: undoes `setup` and deletes what simflock made on the Mac, Homebrew's files aside:
