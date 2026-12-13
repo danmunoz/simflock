@@ -55,8 +55,12 @@ First public version; the release candidate is 0.1.0-rc.1.
   (release before reporting, even if the session goes on), has a parent release a subagent that
   stopped, failed or never reported back, and says to check a bundle ID that matched nothing
   against `projectApps`.
-- `Scripts/install-local.sh` for installing from source. It copies the skill, and `--remove` runs
-  `setup --remove` first.
+- A Homebrew formula in the `danmunoz/tap` tap (`brew install danmunoz/tap/simflock`), with
+  SimSlim 0.15 built into simflock's own `libexec` and the skill in `share/simflock`; arm64 bottles
+  for macOS 27.
+- `Scripts/install-local.sh` for installing from source. It copies the binary, SimSlim from the
+  `PATH` and the skill, and `--remove` runs `setup --remove` first. `Scripts/brew-local-tap.sh`
+  installs a checkout through the formula from a local tap.
 - Time limits on `simctl create`, `boot`, `bootstatus` and SimSlim's `on` and `verify`, so a hung
   call cannot hold a prepare slot.
   They are hang guards set for a slow Mac (a security scanner made slims take up to 202 s):
