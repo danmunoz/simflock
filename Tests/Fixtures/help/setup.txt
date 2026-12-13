@@ -7,9 +7,9 @@ a claim outside a sandbox. A file it changes is copied to <file>.bak first.
 Sandbox (needed only where the agent sandboxes commands; `simflock setup --sandbox` writes it):
 - Claude Code: add "simflock *", "rtk proxy simflock *" to sandbox.excludedCommands in
 ~/.claude/settings.json. Only simflock run alone leaves the sandbox: `simflock … && echo` and `cd …
-&& simflock …` stay inside and fail. The alternative that also covers chains:
-sandbox.network.allowMachLookup with com.apple.CoreSimulator.CoreSimulatorService and
-com.apple.CoreSimulator.simdiskimaged.
+&& simflock …` stay inside and fail, except a `cd` into the session's own folder, which leaves too.
+The alternative that also covers chains: sandbox.network.allowMachLookup with
+com.apple.CoreSimulator.CoreSimulatorService and com.apple.CoreSimulator.simdiskimaged.
 - Codex: append prefix_rule(pattern=["simflock"], decision="allow") to ~/.codex/rules/default.rules
 (or a project's .codex/rules/). Threads with danger-full-access need no rule.
 

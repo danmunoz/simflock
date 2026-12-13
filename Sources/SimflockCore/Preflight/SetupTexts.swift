@@ -45,7 +45,8 @@ public enum SetupTexts {
         return """
         Sandbox (needed only where the agent sandboxes commands; `simflock setup --sandbox` writes it):
         - Claude Code: add \(patterns) to sandbox.excludedCommands in ~/.claude/settings.json. Only simflock \
-        run alone leaves the sandbox: `simflock … && echo` and `cd … && simflock …` stay inside and fail. \
+        run alone leaves the sandbox: `simflock … && echo` and `cd … && simflock …` stay inside \
+        and fail, except a `cd` into the session's own folder, which leaves too. \
         The alternative that also covers chains: sandbox.network.allowMachLookup with \
         com.apple.CoreSimulator.CoreSimulatorService and com.apple.CoreSimulator.simdiskimaged.
         - Codex: append \(codexSandboxRule) to ~/.codex/rules/default.rules (or a project's \
