@@ -18,8 +18,11 @@ public enum ClaimCommand {
         random: @escaping () -> UInt32 = { UInt32.random(in: .min ... .max) }
     ) throws -> ClaimResult {
         let skeleton = CommandSkeleton(dependencies: dependencies, commandLine: commandLine)
+        // First: a session that ends from here on ends this claim too.
+        let started = Milliseconds.canonical(dependencies.clock.now())
         do {
-            let (request, catalog, profile, config) = try inputs(dependencies, arguments: arguments, commandLine: commandLine)
+            var (request, catalog, profile, config) = try inputs(dependencies, arguments: arguments, commandLine: commandLine)
+            request.started = started
             let limits = PoolLimits(config: config, physicalMemoryBytes: dependencies.physicalMemoryBytes)
             // Before the claim stamps the simulator it hands out with this project: `projectApps`
             // counts that one only if this project used it before.
@@ -157,6 +160,12 @@ public enum ClaimCommand {
             let pressure = dependencies.memoryPressure()
             let decision = try skeleton.run { state, events, actions, context in
                 wait.observe(context.now)
+                // Its session ended after it began: no claim, no wait.
+                if let ended = EndedSessions.end(of: request.key, startedAt: request.started, in: state) {
+                    Waiters.remove(request.key, from: &state)
+                    events.append(EndedSessions.refusal(request.key, ended: ended))
+                    return ClaimDecision.fail(EndedSessions.error(request, ended: ended))
+                }
                 let decision = ClaimPlanner(
                     request: request, context: context, wait: wait, limits: limits, pressure: pressure, random: random,
                     avoid: avoid

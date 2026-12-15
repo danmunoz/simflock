@@ -97,22 +97,20 @@ import Testing
         #expect(world.events().isEmpty && world.callCount == 0)
     }
 
-    /// A session that holds no claim, while other sessions hold some and another process holds
-    /// the lock: the hook reads the state without the lock and returns, with no fake call. (The
-    /// bound only guards against waiting out a lock deadline.)
-    @Test func sessionEndOfASessionWithNoClaimsTakesNoLock() throws {
+    /// A session that holds no claim, while other sessions hold some: the hook records its end
+    /// under the lock, with no fake call, and changes nothing else.
+    @Test func sessionEndOfASessionWithNoClaimsRecordsItsEndAndListsNothing() throws {
         let world = try W()
         _ = try claim(world, "s2/main")
         let start = world.callCount
-        let holder = try BackgroundHelper(["hold", "600"], home: world.home)
-        defer { holder.stop() }
-        #expect(holder.firstLine()?.hasPrefix("HELD") == true)
-        let began = Date()
+        var before = try world.readState()
         #expect(try Self.hook(world, Self.payload("claude-sessionend"), timeout: 30).isEmpty)
-        #expect(Date().timeIntervalSince(began) < 4)
         #expect(world.callCount == start)
-        holder.stop()
-        #expect(try world.readState().claims.count == 1)
+        var after = try world.readState()
+        #expect(after.endedSessions?.map(\.session) == [Self.claudeSession])
+        before.endedSessions = nil
+        after.endedSessions = nil
+        #expect(after == before)
     }
 
     /// A SessionEnd of a session with no claim, while another session's lease has lapsed: the
@@ -148,9 +146,9 @@ import Testing
         #expect(shutdowns.map { $0["result"] as? String } == ["started", "shut_down"])
     }
 
-    /// Nothing overdue (a live claim, a fresh warm window): no lock file, no state write, no
-    /// event and no simulator call.
-    @Test func sessionEndWithNothingOverdueWritesAndCallsNothing() throws {
+    /// Nothing overdue (a live claim, a fresh warm window): the end is recorded, and nothing
+    /// else: no event and no simulator call.
+    @Test func sessionEndWithNothingOverdueRecordsTheEndAndCallsNothing() throws {
         let world = try W(config: Self.traceOn)
         let pool = try world.createSimulator("simflock base 1", booted: true)
         let warm = try world.createSimulator("simflock base 2", booted: true)
@@ -161,17 +159,20 @@ import Testing
                 owner: W.liveOwner, leaseEnd: W.now(3600)
             )]
         ))
-        let before = try Data(contentsOf: world.stateFile)
+        let before = try world.readState()
         let start = world.callCount
         #expect(try Self.hook(world, Self.payload("claude-sessionend")).isEmpty)
-        #expect(try Data(contentsOf: world.stateFile) == before)
-        #expect(!FileManager.default.fileExists(atPath: world.home.url.appending(path: StateStore.lockFileName).path(percentEncoded: false)))
+        var after = try world.readState()
+        #expect(after.endedSessions?.map(\.session) == [Self.claudeSession])
+        after.endedSessions = nil
+        #expect(after == before)
         #expect(world.callCount == start && world.events().isEmpty)
         #expect(Self.hookLines(world).map { $0["result"] as? String } == ["no_claims"])
     }
 
-    /// Something overdue but the lock held by another process: the hook gives up at once (a try-lock), exit 0, nothing on stderr, no `hook` event, and the state is as it was.
-    @Test func sessionEndSkipsAnOpportunisticReconcileQuietlyOnAHeldLock() throws {
+    /// Something overdue but the lock held by another process: the record of the end gives up at
+    /// the hook's deadline, exit 0, nothing on stderr, a `hook` event, and no reconcile.
+    @Test func sessionEndWithAHeldLockGivesUpOnTheRecordQuietly() throws {
         let world = try W(config: Self.traceOn)
         let udid = try world.createSimulator("simflock base 1", booted: true)
         try world.writeState(State(
@@ -185,15 +186,17 @@ import Testing
         defer { holder.stop() }
         #expect(holder.firstLine()?.hasPrefix("HELD") == true)
         let began = Date()
-        let result = try world.run(["hook"], timeout: 30, input: Self.payload("claude-sessionend"))
+        let result = try world.run(
+            ["hook"], timeout: 30, extra: [Timing.overrideVariable: #"{"hookLockDeadline": 0.5}"#],
+            input: Self.payload("claude-sessionend")
+        )
         #expect(result.status == 0 && result.stdout.isEmpty && result.stderr.isEmpty)
-        // A try-lock: well under the 5 s hook deadline.
         #expect(Date().timeIntervalSince(began) < 4)
         holder.stop()
         #expect(try world.readState().claims.count == 1)
-        #expect(!world.events().contains { $0["event"] as? String == "hook" })
+        #expect(world.events().last?["error"] as? String == "lock_timeout")
         let lines = Self.hookLines(world)
-        #expect(lines.map { $0["result"] as? String } == ["skipped"] && lines.first?["error"] as? String == "lock_timeout")
+        #expect(lines.map { $0["result"] as? String } == ["failed"] && lines.first?["error"] as? String == "lock_timeout")
     }
 
     /// An app quit: ten SessionEnds of sessions with no claim and one of a session with a claim,
@@ -261,12 +264,14 @@ import Testing
         #expect(result.stderrText == "status=0\n", "\(result.stderrText)")
     }
 
-    /// SessionEnd while `claim` and `release` of the same session run: all end well, the other
-    /// session's claim stays, and the pool is sound.
+    /// SessionEnd while `claim` and `release` of the same session run: the release ends well, each
+    /// claim either finished before the hook (which then released it) or fails with
+    /// `session_ended`, so no claim of the session is left; the other session's claim stays, and
+    /// the pool is sound.
     @Test func sessionEndRacingClaimAndReleaseOfThatSession() throws {
         let session = Self.claudeSession
         for _ in 0..<3 {
-            let world = try W()
+            let world = try W(config: Self.traceOn)
             try world.backend.control(delay: ["on": 0.4, "listapps": 0.2])
             let theirs = try claim(world, "s2/main")
             _ = try claim(world, "\(session)/main")
@@ -277,22 +282,30 @@ import Testing
                 try world.start(["release", "--agent", "\(session)/main"]),
                 try world.start(["claim", "--name", "x", "--agent", "\(session)/a1"]),
             ]
+            // Both claims began before the end: each has run its first `simctl` call, which
+            // comes after the claim notes its start.
+            let claimers = [racers[0], racers[2]].map { Int($0.process.processIdentifier) }
+            #expect(W.waitUntil(timeout: 20) {
+                let running = Set(Self.traceLines(world).filter { $0["event"] as? String == "run" }.compactMap { $0["pid"] as? Int })
+                return claimers.allSatisfy(running.contains)
+            })
             try Self.hook(world, Self.payload("claude-sessionend"))
             for racer in racers {
                 #expect(racer.waitForExit(timeout: 60))
-                #expect(racer.process.terminationStatus == 0, "\(racer.stderrText)")
+                let status = racer.process.terminationStatus
+                #expect(status == 0 || status == 10 && racer.stderrText.contains("session_ended"), "\(racer.stderrText)")
             }
             let state = try world.readState()
             #expect(state.claims.contains { $0.udid == theirs && $0.key.identity == "s2/main" })
-            // A claim of the ended session left now was delivered after the hook's release.
-            #expect(!state.claims.contains { $0.key.identity == "\(session)/main" })
+            #expect(!state.claims.contains { $0.session == session }, "\(state.claims.map(\.key))")
             try world.expectSoundPool(.init(firstCall: start))
         }
     }
 
-    /// SessionEnd while a `claim` of that session is mid-prepare: the hook does not touch the
-    /// busy simulator, the claim finishes, and its claim stands (it ends by owner exit or lease).
-    @Test func sessionEndDuringAPrepareLeavesTheClaimantAlone() throws {
+    /// SessionEnd while a `claim` of that session is mid-prepare (M3.5's `/clear` case): the
+    /// hook does not touch the busy simulator; the claim finishes its prepare, records no claim,
+    /// and fails with `session_ended`, leaving the simulator free.
+    @Test func sessionEndDuringAPrepareEndsTheClaim() throws {
         let world = try W()
         try world.backend.control(delay: ["on": 2])
         let claimant = try world.start(["claim", "--agent", "\(Self.claudeSession)/a1"])
@@ -302,8 +315,11 @@ import Testing
         #expect(Date().timeIntervalSince(began) < 5)
         #expect(try world.readState().simulators.contains { $0.busy?.step == .slim })
         #expect(claimant.waitForExit(timeout: 60))
-        #expect(claimant.process.terminationStatus == 0, "\(claimant.stderrText)")
-        #expect(try world.readState().claims.map(\.key.identity) == ["\(Self.claudeSession)/a1"])
+        #expect(claimant.process.terminationStatus == 10, "\(claimant.stderrText)")
+        #expect(claimant.stderrText.contains(#""error":"session_ended""#))
+        let state = try world.readState()
+        #expect(state.claims.isEmpty)
+        #expect(state.simulators.allSatisfy { $0.busy == nil })
         try world.expectSoundPool()
     }
 
@@ -368,9 +384,13 @@ import Testing
 
     /// The `hook` lines of this world's `trace.jsonl`.
     static func hookLines(_ world: W) -> [[String: Any]] {
+        traceLines(world).filter { $0["event"] as? String == "hook" }
+    }
+
+    /// Every line of this world's `trace.jsonl`.
+    static func traceLines(_ world: W) -> [[String: Any]] {
         let text = (try? String(contentsOf: world.home.url.appending(path: TraceLog.fileName), encoding: .utf8)) ?? ""
         return text.split(separator: "\n").compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
-            .filter { $0["event"] as? String == "hook" }
     }
 
     static let traceOn = #"{"memoryBudgetGB": 64, "trace": true}"#

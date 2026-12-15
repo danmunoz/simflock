@@ -78,21 +78,40 @@ import Testing
         #expect(observed.first.map { !$0.claimed && $0.dirty && $0.step == .reset } == true)
     }
 
-    /// No claim of the session in `state.json`, read without the lock: no lock, no listing, no
-    /// write, no event.
-    @Test func aSessionWithNoClaimsTakesNoLockAndListsNothing() throws {
+    /// No claim of the session in `state.json`, read without the lock: the end is recorded under
+    /// the lock, and nothing else: no listing, no other change, no event.
+    @Test func aSessionWithNoClaimsRecordsItsEndAndListsNothing() throws {
         let (bench, _) = try fourClaims()
         let before = try bench.state()
         let eventCount = bench.events().count
         bench.sims.arguments.withLock { $0 = [] }
-        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
-        let began = Date()
         #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
-        #expect(Date().timeIntervalSince(began) < 0.5)
-        held.release()
-        #expect(try bench.state() == before)
+        let after = try bench.state()
+        #expect(after.endedSessions == [EndedSession(session: "s3", ended: Pool.now)])
+        #expect(Self.withoutEnds(after) == before)
         #expect(bench.events().count == eventCount)
         #expect(bench.sims.arguments.withLock { $0 }.isEmpty)
+    }
+
+    /// The record of the end waits for the lock with the hook's deadline, then fails with a
+    /// `hook` event: a claim of the session may now record its claim.
+    @Test func aHeldLockFailsTheRecordOfTheEndWithAHookEvent() throws {
+        var (bench, _) = try fourClaims()
+        bench.timing.hookLockDeadline = 0.3
+        bench.clock.advance(3 * 3600)
+        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .failed("lock_timeout"))
+        held.release()
+        // No reconcile ran after it either: the four lapsed claims are still there.
+        #expect(try bench.state().claims.count == 4 && bench.state().endedSessions == nil)
+        let hook = bench.events().last
+        #expect(hook?["event"] as? String == "hook" && hook?["error"] as? String == "lock_timeout")
+    }
+
+    static func withoutEnds(_ state: State) -> State {
+        var state = state
+        state.endedSessions = nil
+        return state
     }
 
     /// The session has no claim, another's lease has lapsed: the ordinary reconcile drops it, with
@@ -156,8 +175,8 @@ import Testing
         #expect(try bench.state().simulators.first?.busy == nil)
     }
 
-    /// Nothing overdue, one millisecond early: the same quiet return as without a peek result.
-    @Test func nothingOverdueTakesNoLockAndWritesNothing() throws {
+    /// Nothing overdue, one millisecond early: the end is recorded, and nothing else.
+    @Test func nothingOverdueRecordsTheEndAndNothingElse() throws {
         let device = B.device(1, .booted)
         let bench = B([device])
         var record = B.record(device)
@@ -165,30 +184,10 @@ import Testing
         var state = State(simulators: [record])
         state.claims = [Pool.claim(2, leaseEnd: Pool.now.addingTimeInterval(0.001))]
         try bench.write(state)
-        let file = URL(filePath: bench.scratch.path("home/state.json"))
-        let before = try Data(contentsOf: file)
-        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        let before = try bench.state()
         #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
-        held.release()
-        #expect(try Data(contentsOf: file) == before)
+        #expect(try Self.withoutEnds(bench.state()) == before)
         #expect(bench.events().isEmpty && bench.sims.arguments.withLock { $0 }.isEmpty)
-    }
-
-    /// Something overdue but the lock held: a try-lock, so a quiet skip at once, with no `hook`
-    /// event and nothing changed, however long the hook's own deadline is.
-    @Test func aHeldLockSkipsAnOpportunisticReconcileWithoutAnEvent() throws {
-        var (bench, _) = try fourClaims()
-        #expect(bench.timing.hookReconcileLockDeadline == 0)
-        bench.timing.hookLockDeadline = 3
-        bench.clock.advance(3 * 3600)
-        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
-        let began = Date()
-        #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .skipped("lock_timeout"))
-        let waited = Date().timeIntervalSince(began)
-        held.release()
-        #expect(waited < 1.5, "waited \(waited) s")
-        #expect(try bench.state().claims.count == 4)
-        #expect(!bench.events().contains { $0["event"] as? String == "hook" })
     }
 
     /// A failed listing is a quiet skip too.
@@ -203,17 +202,14 @@ import Testing
         #expect(try bench.state().claims.count == 4 && bench.events().count == count)
     }
 
-    /// The owner is gone but the lease has not lapsed: the peek cannot see that, so nothing is
-    /// locked or written.
+    /// The owner is gone but the lease has not lapsed: the peek cannot see that, so nothing but
+    /// the end is written.
     @Test func aGoneOwnerWithALiveLeaseIsNotOverdueToThePeek() throws {
         let (bench, _) = try fourClaims()
         bench.table.remove(pid: Pool.agent.pid)
-        let file = URL(filePath: bench.scratch.path("home/state.json"))
-        let before = try Data(contentsOf: file)
-        let held = try bench.store.lock.acquire(holder: ProcessRef(Pool.agent))
+        let before = try bench.state()
         #expect(SessionEndHook.run(bench.dependencies, session: "s3", agent: .claudeCode) == .noClaims)
-        held.release()
-        #expect(try Data(contentsOf: file) == before)
+        #expect(try Self.withoutEnds(bench.state()) == before)
     }
 
     /// A simulator already marked `busy(shutdown)` by a live process is not overdue and gets no

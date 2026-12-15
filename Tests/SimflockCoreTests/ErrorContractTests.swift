@@ -10,6 +10,7 @@ private let designTable: [String: (action: String, exit: Int32)] = [
     "preparing": ("retry", 10),
     "lock_timeout": ("retry", 10),
     "simctl_timeout": ("retry", 10),
+    "session_ended": ("retry", 10),
     "setup": ("tell_owner", 12),
     "sandboxed": ("tell_owner", 12),
     "manifest_invalid": ("tell_owner", 12),

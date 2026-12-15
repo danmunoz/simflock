@@ -65,6 +65,9 @@ public struct ClaimRequest: Sendable {
     /// The claim event's `manifestDiffers`: the flags resolved to another device type or runtime
     /// than the checkout's manifest. Not part of the key.
     public var manifestDiffers: JSONValue?
+    /// When the `claim` command began, before it read anything: a claim whose session ended
+    /// later records nothing (`EndedSessions`). Nil in tests that build a request by hand.
+    public var started: Date?
 
     var driftFields: [(String, JSONValue)] { manifestDiffers.map { [("manifestDiffers", $0)] } ?? [] }
 

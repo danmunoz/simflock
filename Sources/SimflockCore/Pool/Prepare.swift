@@ -80,6 +80,9 @@ struct PrepareWork {
                 }
             }
             return try deliver(udid!, job: job, timer: timer, reset: reset)
+        } catch let error as SimflockError where error.id == .sessionEnded {
+            // `deliver` left the simulator free already: nothing to abandon, no restart.
+            throw error
         } catch let error as SimflockError {
             // A simulator deleted mid-prepare: reconcile drops its record next, and the claim
             // starts over.
@@ -416,9 +419,11 @@ struct PrepareWork {
     /// Writes the claim, or renews the one with this key, and clears the mark; a reset or erase
     /// that ran clears `dirty`. A resumed claim that a `release` dropped meanwhile is not written
     /// again: the mark is cleared and the claim starts over (`PrepareLost`), so the simulator,
-    /// now `dirty`, is reset before it is handed out.
+    /// now `dirty`, is reset before it is handed out. A claim whose session ended while it ran
+    /// writes nothing and fails with `session_ended` (`EndedSessions`): the simulator stays free
+    /// and warm, clean when its reset ran.
     private func deliver(_ udid: String, job: PrepareJob, timer: StepTimer, reset: ResetWork.Report?) throws -> Delivery {
-        let delivered = try store.withLock { state, events -> Delivery? in
+        let delivered = try store.withLock { state, events -> Result<Delivery, SimflockError>? in
             let now = Milliseconds.canonical(clock.now())
             guard let index = state.simulators.firstIndex(where: { $0.udid == udid && isMine($0) }) else { throw PrepareLost() }
             state.simulators[index].busy = nil
@@ -426,16 +431,20 @@ struct PrepareWork {
                 state.simulators[index].warmSince = now
                 return nil
             }
+            if let reset {
+                state.simulators[index].dirty = false
+                state.simulators[index].record(apps: reset.installed)
+                events.append(Event.reset(udid: udid, name: state.simulators[index].name, reason: "claim", outcome: .success(reset), seconds: timer.last))
+            }
+            if let ended = EndedSessions.end(of: key, startedAt: request.started, in: state) {
+                state.simulators[index].warmSince = now
+                events.append(EndedSessions.refusal(key, ended: ended, udid: udid))
+                return .failure(EndedSessions.error(request, ended: ended))
+            }
             state.simulators[index].lastUsed = now
             state.simulators[index].lastCheckout = key.checkout
             state.simulators[index].lastProject = request.project ?? state.simulators[index].lastProject
             state.simulators[index].warmSince = nil
-            let name = state.simulators[index].name
-            if let reset {
-                state.simulators[index].dirty = false
-                state.simulators[index].record(apps: reset.installed)
-                events.append(Event.reset(udid: udid, name: name, reason: "claim", outcome: .success(reset), seconds: timer.last))
-            }
             let delivery: Delivery
             if let claimIndex = state.claims.firstIndex(where: { $0.key == key }) {
                 state.claims[claimIndex].leaseEnd = ClaimTiming.leaseEnd(from: now)
@@ -459,9 +468,9 @@ struct PrepareWork {
                 delivery = Delivery(claim: claim, record: state.simulators[index], resumed: false, overBudget: job.overBudget)
             }
             events.append(Event.claimed(delivery, [("path", .string(timer.path))] + timer.fields + request.eventFields(delivery)))
-            return delivery
+            return .success(delivery)
         }
         guard let delivered else { throw PrepareLost() }
-        return delivered
+        return try delivered.get()
     }
 }

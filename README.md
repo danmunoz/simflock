@@ -104,8 +104,9 @@ simflock setup --recommended             # or `simflock setup` for an interactiv
 - **Skill:** links the installed skill folder into `~/.claude/skills/simflock` or
   `~/.agents/skills/simflock`. The skill tells the agent how to claim, use and release a
   simulator. A Homebrew install links through `opt/simflock`, so the link survives `brew upgrade`.
-- **Hooks:** a `SessionEnd` hook that releases a session's claims when it ends (and ends other
-  sessions' lapsed claims and shuts down overdue warm simulators), and in Claude Code a
+- **Hooks:** a `SessionEnd` hook that releases a session's claims when it ends, including one
+  still being prepared (and ends other sessions' lapsed claims and shuts down overdue warm
+  simulators), and in Claude Code a
   `PreToolUse` hook that keeps each subagent's claims apart. Codex runs its hook only once you trust
   it in `/hooks`; `simflock doctor` warns until you do.
 - **Sandbox rule:** lets `simflock` run outside the agent's sandbox, where it can reach

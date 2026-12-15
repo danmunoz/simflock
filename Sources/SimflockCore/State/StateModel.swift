@@ -203,8 +203,11 @@ public struct ClaimRecord: Codable, Sendable, Hashable {
     }
 
     /// The `<session>` of the claim's `<session>/<agent>` identity, or nil.
-    public var session: String? {
-        key.identity.map { identity in identity.split(separator: "/", maxSplits: 1).first.map(String.init) ?? identity }
+    public var session: String? { Self.session(of: key.identity) }
+
+    /// The `<session>` of a `<session>/<agent>` identity, or nil.
+    public static func session(of identity: String?) -> String? {
+        identity.map { identity in identity.split(separator: "/", maxSplits: 1).first.map(String.init) ?? identity }
     }
 }
 
@@ -228,6 +231,19 @@ public struct Waiter: Codable, Sendable, Hashable {
     }
 }
 
+/// A session whose `SessionEnd` hook ran: a `claim` of it that began before `ended` records no
+/// claim (`EndedSessions`). Kept `EndedSessions.keepMilliseconds`.
+public struct EndedSession: Codable, Sendable, Hashable {
+    public var session: String
+    /// Its latest end: the hook's clock when it started.
+    public var ended: Date
+
+    public init(session: String, ended: Date) {
+        self.session = session
+        self.ended = ended
+    }
+}
+
 /// The whole of `state.json`.
 public struct State: Codable, Sendable, Hashable {
     /// The only format this simflock reads and writes.
@@ -239,12 +255,19 @@ public struct State: Codable, Sendable, Hashable {
     /// Claims waiting for room, oldest first; absent when none. Optional so the format stays
     /// version 1: an older simflock reads a state that has it and drops it on its next write.
     public var waiters: [Waiter]?
+    /// Sessions that ended lately, by session; absent when none. Optional for the same reason as
+    /// `waiters`.
+    public var endedSessions: [EndedSession]?
 
-    public init(simulators: [SimulatorRecord] = [], claims: [ClaimRecord] = [], waiters: [Waiter]? = nil) {
+    public init(
+        simulators: [SimulatorRecord] = [], claims: [ClaimRecord] = [], waiters: [Waiter]? = nil,
+        endedSessions: [EndedSession]? = nil
+    ) {
         self.version = Self.currentVersion
         self.simulators = simulators
         self.claims = claims
         self.waiters = waiters
+        self.endedSessions = endedSessions
     }
 }
 

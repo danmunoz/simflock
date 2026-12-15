@@ -25,6 +25,8 @@ public enum ErrorID: String, Sendable, CaseIterable {
     case preparing
     case lockTimeout = "lock_timeout"
     case simctlTimeout = "simctl_timeout"
+    /// The claim's session ended while it ran: no claim was recorded (`EndedSessions`).
+    case sessionEnded = "session_ended"
     // tell_owner
     /// Xcode, `simctl`, a runtime or SimSlim is missing, or `config.json` is invalid.
     case setup
@@ -46,7 +48,7 @@ public enum ErrorID: String, Sendable, CaseIterable {
 
     public var action: ErrorAction {
         switch self {
-        case .poolBusy, .budgetFull, .memoryPressure, .preparing, .lockTimeout, .simctlTimeout:
+        case .poolBusy, .budgetFull, .memoryPressure, .preparing, .lockTimeout, .simctlTimeout, .sessionEnded:
             .retry
         case .setup, .sandboxed, .manifestInvalid, .prepareFailed, .eraseDedicated,
             .dedicatedRuntimeMissing, .claimsLive, .ownerOnly:
