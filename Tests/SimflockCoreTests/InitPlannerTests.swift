@@ -132,7 +132,12 @@ import Testing
 
     @Test func noFileAndNoValuesIsUnchanged() throws {
         repository()
-        #expect(try planner("wt").plan(InitValues(), at: .main).result == .unchanged)
+        let plan = try planner("wt").plan(InitValues(), at: .main)
+        #expect(plan.result == .unchanged)
+        // It names no file that is not there (the 2026-12-15 run said the missing file
+        // "already holds this").
+        let said = InitCommand.changes(plan).joined()
+        #expect(said.hasPrefix("Nothing to write: every value is at its default") && !said.contains("already holds"), "\(said)")
     }
 
     @Test func aNameEqualToTheDerivedProjectIsNotWritten() throws {

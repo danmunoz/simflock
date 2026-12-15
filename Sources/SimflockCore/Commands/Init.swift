@@ -149,7 +149,14 @@ public enum InitCommand {
     /// The old and the new content of the file.
     public static func changes(_ plan: InitPlan) -> [String] {
         let path = plan.file.path(percentEncoded: false)
-        guard plan.result != .unchanged else { return ["\(path) already holds this; nothing to write."] }
+        guard plan.result != .unchanged else {
+            // No file and every value at its default: a file would change nothing.
+            guard plan.old != nil else {
+                return ["Nothing to write: every value is at its default, which claims here already get without a "
+                    + ".simflock.json. Choose a device, runtime or default set to write one."]
+            }
+            return ["\(path) already holds this; nothing to write."]
+        }
         var lines: [String] = []
         if let old = plan.old {
             lines.append("\(path) now:")
