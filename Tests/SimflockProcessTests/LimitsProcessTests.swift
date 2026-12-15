@@ -159,11 +159,15 @@ import Testing
         #expect(next.status == 0, "\(next.stderrText)")
         #expect(Date().timeIntervalSince(began) < 6)
         // Its first call on a simulator came after an orphan's `simslim on` ended: then it took
-        // that simulator, now up and slim, verifying it (no create, no second `on`).
+        // that simulator, now up and slim, verifying it (no create, no second `on`). An orphan
+        // logs its end only as it exits, which on a loaded Mac can come after this claim is done
+        // (CI, 2026-12-13); and the slot frees when its simulator shows Booted, just before that
+        // exit. So wait for both ends, and allow for that gap.
+        #expect(W.waitUntil(timeout: 10) { world.timedCalls().filter { $0.step == "on" }.compactMap(\.end).count == 2 })
         let calls = world.timedCalls()
         let orphanEnds = calls.filter { $0.step == "on" }.compactMap(\.end)
         let first = try #require(calls.first { $0.start > began.timeIntervalSince1970 && !$0.step.hasPrefix("list") })
-        #expect(orphanEnds.count == 2 && first.start >= orphanEnds.min()!, "\(orphanEnds) \(first.start)")
+        #expect(orphanEnds.count == 2 && first.start >= orphanEnds.min()! - 0.5, "\(orphanEnds) \(first.start)")
         #expect(world.calls("create").count == 2 && world.calls("on").count == 2)
         try world.expectSoundPool(.init(allowUnverifiedBoot: true))
     }
