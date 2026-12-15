@@ -71,7 +71,10 @@ import Testing
         let text = SkillText.body
         #expect(text.contains("its own `--name`"))
         #expect(text.contains("`simflock status` before reporting"))
-        #expect(text.contains("`close_agent`, not `interrupt_agent`"))
+        // Codex 0.171 and 0.177 offer no `close_agent`, and an interrupt leaves the command
+        // running (E3, M3.5 1b).
+        #expect(text.contains("`interrupt_agent` does not stop a subagent's running command"))
+        #expect(text.contains("`wait_agent`") && !text.contains("close_agent"))
         #expect(text.contains("not chained with `&&`, `;` or `|`"))
         #expect(text.contains("-parallel-testing-enabled NO"))
         #expect(text.contains("ARCHS=arm64 ONLY_ACTIVE_ARCH=NO"))
