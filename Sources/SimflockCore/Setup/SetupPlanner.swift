@@ -183,6 +183,12 @@ public struct SetupPlanner: Sendable {
             }
             if after != before { plan.files.append(SetupPlan.File(url: url, before: before, after: after)) }
         }
+        // Codex keeps a trust for the same entry (the hash is of the entry, not the file), so
+        // putting back the hook it trusted needs no new trust in /hooks.
+        if writing.contains(where: { $0.item == SetupItemID(.hooks, .codex) }) {
+            let text = plan.files.first { $0.url == files.codexHooks }?.after
+            plan.codexHookTrusted = CodexHookTrust.read(files: files, hooks: text) == .trusted
+        }
         return plan
     }
 
@@ -246,6 +252,8 @@ public struct SetupPlan: Sendable, Equatable {
     public var entries: [Entry]
     public var files: [File] = []
     public var links: [Link] = []
+    /// The Codex hook this plan writes is one Codex's `/hooks` already trusts.
+    public var codexHookTrusted = false
 
     mutating func setLines(_ lines: [String], for item: SetupItemID) {
         if let index = entries.firstIndex(where: { $0.item == item }) { entries[index].lines = lines }
@@ -271,14 +279,14 @@ public struct SetupPlan: Sendable, Equatable {
     }
 
     /// What is left: a new session for the skill, hooks and sandbox rule; trusting the Codex
-    /// hook. Nothing when setup changed nothing for an agent.
+    /// hook, unless Codex already trusts it. Nothing when setup changed nothing for an agent.
     public var next: [String] {
         let changed = entries.filter { $0.result == .written || $0.result == .wouldWrite }.map(\.item)
         var steps: [String] = []
         if changed.contains(where: { $0.kind != .config }) {
             steps.append("Start a new agent session: the skill, the hooks and the sandbox rule apply from the next one.")
         }
-        if changed.contains(SetupItemID(.hooks, .codex)) {
+        if changed.contains(SetupItemID(.hooks, .codex)), !codexHookTrusted {
             steps.append("In Codex, trust the simflock hook in /hooks.")
         }
         return steps

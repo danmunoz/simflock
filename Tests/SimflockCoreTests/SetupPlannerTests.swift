@@ -1,5 +1,5 @@
 import Foundation
-import SimflockCore
+@testable import SimflockCore
 import SimflockTestSupport
 import Testing
 
@@ -69,6 +69,21 @@ import Testing
         #expect(second.files.isEmpty && second.links.isEmpty)
         #expect(files.map(home.read) == written)
         #expect(second.next.isEmpty)
+    }
+
+    /// After `uninstall`, `setup` writes the same Codex hook again, and Codex's trust in
+    /// config.toml (kept: it is the owner's) still holds for it: no "trust it in /hooks" (M3.5 1d).
+    @Test func aCodexHookCodexAlreadyTrustsAsksForNoTrust() throws {
+        let home = try Home()
+        let key = home.url.appending(path: ".codex/hooks.json").path(percentEncoded: false) + ":session_end:0:0"
+        let hash = CodexHookTrust.hash(command: "simflock hook", matcher: nil)
+        try home.write("[hooks.state.\"\(key)\"]\ntrusted_hash = \"\(hash)\"\n", ".codex/config.toml")
+        let planner = try home.planner()
+        let dry = try SetupCommand.headless(.init(recommended: true, dryRun: true), planner: planner)
+        #expect(dry.codexHookTrusted && !dry.next.contains { $0.contains("/hooks") }, "\(dry.next)")
+        let done = try SetupCommand.headless(.init(recommended: true), planner: planner)
+        #expect(done.next == ["Start a new agent session: the skill, the hooks and the sandbox rule apply from the next one."])
+        #expect(CodexHookTrust.read(files: planner.files) == .trusted)
     }
 
     @Test func aDifferentItemIsSkippedWithoutOverwriteAndReplacedWithIt() throws {

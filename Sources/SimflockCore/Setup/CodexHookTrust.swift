@@ -34,9 +34,10 @@ public enum CodexHookTrust: Sendable, Equatable {
         var enabled = true
     }
 
-    /// Nil when `hooks.json` holds no simflock SessionEnd hook to look up.
-    public static func read(files: AgentFiles) -> CodexHookTrust? {
-        let entries = entries(files: files)
+    /// Nil when `hooks.json` holds no simflock SessionEnd hook to look up. `hooks` stands for the
+    /// file's text when given: what `setup` is about to write.
+    public static func read(files: AgentFiles, hooks: String? = nil) -> CodexHookTrust? {
+        let entries = entries(files: files, text: hooks)
         guard !entries.isEmpty else { return nil }
         guard FileManager.default.fileExists(atPath: files.codexConfig.path(percentEncoded: false)) else { return .untrusted }
         let text: String
@@ -65,8 +66,8 @@ public enum CodexHookTrust: Sendable, Equatable {
 
     /// Each exact `simflock hook` entry of SessionEnd: its key, under the path as written and as
     /// resolved, and its hash.
-    static func entries(files: AgentFiles) -> [Entry] {
-        guard let text = try? String(contentsOf: files.codexHooks, encoding: .utf8),
+    static func entries(files: AgentFiles, text: String? = nil) -> [Entry] {
+        guard let text = text ?? (try? String(contentsOf: files.codexHooks, encoding: .utf8)),
               let settings = try? OrderedJSON.parse(text),
               let event = SetupEdits.codexEvents.first,
               let groups = try? SetupEdits.groups(settings, event.name)
