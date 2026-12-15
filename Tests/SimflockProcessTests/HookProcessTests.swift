@@ -317,6 +317,9 @@ import Testing
         #expect(claimant.waitForExit(timeout: 60))
         #expect(claimant.process.terminationStatus == 10, "\(claimant.stderrText)")
         #expect(claimant.stderrText.contains(#""error":"session_ended""#))
+        // `next` leaves out the `--agent` of the ended session.
+        let refusal = try JSONSerialization.jsonObject(with: Data(claimant.stderrText.utf8)) as? [String: Any]
+        #expect(refusal?["next"] as? String == "simflock claim")
         let state = try world.readState()
         #expect(state.claims.isEmpty)
         #expect(state.simulators.allSatisfy { $0.busy == nil })

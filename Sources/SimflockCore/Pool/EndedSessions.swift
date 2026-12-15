@@ -45,14 +45,23 @@ public enum EndedSessions {
         )
     }
 
-    /// `session_ended`: the session ended while this claim ran, so no claim was recorded.
+    /// `session_ended`: the session ended while this claim ran, so no claim was recorded. `next`
+    /// is the command without its `--agent`: that names the ended session, and a claim run again
+    /// with it would be that session's again. The hook adds the current one.
     static func error(_ request: ClaimRequest, ended: Date) -> SimflockError {
         SimflockError(
             .sessionEnded,
             message: "This claim's session (\(ClaimRecord.session(of: request.key.identity) ?? "")) ended at "
                 + "\(Milliseconds.format(ended)) while the claim ran (a /clear, say), so simflock recorded no claim and the "
-                + "simulator stays free. If this session still needs a simulator, run the same command again.",
-            next: request.commandLine
+                + "simulator stays free. If this session still needs a simulator, run `next` (the same claim, without "
+                + "--agent).",
+            next: withoutAgent(request.commandLine)
         )
+    }
+
+    /// `commandLine` (as `CommandSkeleton.commandLine` quotes it) without `--agent <value>` or
+    /// `--agent=<value>`.
+    static func withoutAgent(_ commandLine: String) -> String {
+        commandLine.replacing(/\ --agent(?:=|\ )(?:'[^']*'|\S+)/, with: "")
     }
 }

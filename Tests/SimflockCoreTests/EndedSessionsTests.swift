@@ -35,6 +35,18 @@ import Testing
         #expect(EndedSessions.end(of: ClaimKey(checkout: "/tmp/app", set: "base"), startedAt: earlier, in: state) == nil)
     }
 
+    /// `next` drops `--agent`: it names the ended session.
+    @Test(arguments: [
+        ("simflock claim widgets --agent s1/main", "simflock claim widgets"),
+        ("simflock claim --agent s1/main --name x", "simflock claim --name x"),
+        ("simflock claim --agent=s1/a1 base", "simflock claim base"),
+        ("simflock claim --name 'a b' --agent 's1/odd one'", "simflock claim --name 'a b'"),
+        ("simflock claim base", "simflock claim base"),
+    ])
+    func nextLeavesOutTheAgent(_ line: String, _ expected: String) {
+        #expect(EndedSessions.withoutAgent(line) == expected)
+    }
+
     /// The 2026-12-15 case: the hook runs while the claim boots its simulator (it sees no claim
     /// and releases nothing); the claim then records nothing, fails with `session_ended`, and
     /// leaves the simulator free and warm.
