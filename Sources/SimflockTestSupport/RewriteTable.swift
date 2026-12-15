@@ -91,6 +91,16 @@ public enum RewriteTable {
         Case("simflock claim ba*", "simflock claim ba*\(f)"),
     ]
 
+    /// An `--agent` of another session, the value replaced by `s1/a1` and nothing else.
+    public static let replaced: [Case] = [
+        Case("simflock claim base --agent s2/main", "simflock claim base --agent s1/a1"),
+        Case("simflock claim --agent=s2/main base", "simflock claim --agent=s1/a1 base"),
+        Case("simflock claim widgets --agent 's2/main' > out.json", "simflock claim widgets --agent s1/a1 > out.json"),
+        Case("simflock release --agent s2/main && simflock status", "simflock release --agent s1/a1 && simflock status --agent s1/a1"),
+        Case("simflock status --agent s2/a9 --agent s1/a1", "simflock status --agent s1/a1 --agent s1/a1"),
+        Case("rtk proxy simflock claim --agent s2/main base # again", "rtk proxy simflock claim --agent s1/a1 base # again"),
+    ]
+
     public static let leftAlone: [Case] = [
         // Not simflock, or simflock only as an argument.
         Case("", nil),
@@ -114,10 +124,15 @@ public enum RewriteTable {
         Case("simflock --version", nil),
         Case("simflock --help claim", nil),
         Case("simflock Claim base", nil),
-        // Already has --agent, or ends options.
-        Case("simflock claim base --agent s2/main", nil),
-        Case("simflock claim --agent=s2/main base", nil),
+        // Already has this session's --agent, one that does not read, or ends options.
+        Case("simflock claim base --agent s1/a1", nil),
+        Case("simflock claim base --agent s1/main", nil),
+        Case("simflock claim --agent=s1/a2 base", nil),
+        Case("simflock claim base --agent s2", nil),
+        Case("simflock claim base --agent", nil),
+        Case("simflock claim base --agent s2/main --agent s2", nil),
         Case("simflock claim -- base", nil),
+        Case("simflock claim -- --agent s2/main", nil),
         // Wrappers and prefixes not on the list.
         Case("command simflock claim base", nil),
         Case("exec simflock claim base", nil),

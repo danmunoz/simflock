@@ -30,6 +30,8 @@ First public version; the release candidate is 0.1.0-rc.1.
   Before, a `claim` still preparing when `/clear` ended its session recorded its claim under the
   ended session and held the simulator until the lease ended. A session that goes on under the
   same ID (the Claude desktop app) claims again normally.
+- The Claude Code `PreToolUse` hook replaces an `--agent` that names another session (one an
+  agent copied from an earlier command after a `/clear`) with the current session's.
 - `doctor`: one JSON object (text with `--human`) with what would stop a claim here, the tools and
   their versions, the runtimes, the project and its manifest, memory and disk, the pool, and each
   setup item's state per agent with the command that sets it up. It exits 0 whatever it finds, and

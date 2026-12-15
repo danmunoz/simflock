@@ -79,7 +79,11 @@ import Testing
         let answered = try Self.answer(decision)
         #expect(answered["timeout"] as? Int == expected)
         #expect(answered["description"] as? String == "d")
-        if command.contains("--agent") || command.hasPrefix("if ") {
+        if command.contains("--agent") {
+            // An `--agent` of another session: its value replaced, nothing inserted.
+            let session = try #require(object["session_id"] as? String)
+            #expect(answered["command"] as? String == command.replacingOccurrences(of: "s/main", with: "\(session)/main"))
+        } else if command.hasPrefix("if ") {
             // Nothing inserted: only the timeout changed.
             #expect(answered["command"] as? String == command)
         }

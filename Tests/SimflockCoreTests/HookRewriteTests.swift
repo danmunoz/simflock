@@ -22,6 +22,14 @@ import Testing
         #expect(AgentRewrite.rewrite(test.command, agent: Self.agent) == nil)
     }
 
+    @Test(arguments: RewriteTable.replaced)
+    func replacesAnAgentOfAnotherSession(_ test: Case) throws {
+        let result = AgentRewrite.rewrite(test.command, agent: Self.agent)
+        #expect(result == test.expected)
+        // Once replaced, it is this session's: nothing more to change.
+        #expect(AgentRewrite.rewrite(try #require(result), agent: Self.agent) == nil)
+    }
+
     @Test(arguments: rewritten)
     func onlyInserts(_ test: Case) throws {
         let result = try #require(AgentRewrite.rewrite(test.command, agent: Self.agent))

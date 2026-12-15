@@ -1,5 +1,5 @@
 /// The PreToolUse rewrite: `--agent <session>/<agent>` appended to each `simflock claim`,
-/// `release` or `status` in a Bash command.
+/// `release` or `status` in a Bash command, or put in place of an `--agent` of another session.
 public enum AgentRewrite {
     /// The subcommands that take `--agent`.
     public static let subcommands: Set<String> = ["claim", "release", "status"]
@@ -17,10 +17,15 @@ public enum AgentRewrite {
 
     /// `command` with `--agent <agent>` inserted after the last argument of each simflock
     /// simple command that takes it, before its redirections and any comment; the rest of the
-    /// line byte for byte. Nil when nothing changes: no such simflock command, one that already
-    /// has `--agent` or `--`, a line `ShellLine` does not read, a line with a reserved word
-    /// starting a command, or a command word the shell may expand (a glob character, a leading
-    /// `~`).
+    /// line byte for byte. Nil when nothing changes: no such simflock command, one with `--`, a
+    /// line `ShellLine` does not read, a line with a reserved word starting a command, or a
+    /// command word the shell may expand (a glob character, a leading `~`).
+    ///
+    /// Only the hook writes `--agent`, so one already there was copied: from an earlier tool
+    /// call, a background-task notice or an error. One of another session (copied after a
+    /// `/clear`, M3.5) gets `agent` in its place: kept, its claim would belong to the ended
+    /// session, which no later SessionEnd releases. One of this session is left as it is, and so
+    /// is one that does not read as `<session>/<agent>` (the command fails on it).
     public static func rewrite(_ command: String, agent: AgentArgument) -> String? {
         // A leading '-' would read as a flag to ArgumentParser.
         guard !agent.session.hasPrefix("-"), let line = ShellLine(command) else { return nil }
@@ -35,14 +40,19 @@ public enum AgentRewrite {
                 return nil
             }
         }
-        let insertion = Array(" --agent \(agent)".utf8)
-        let offsets = line.commands.compactMap(insertionOffset)
-        guard !offsets.isEmpty else { return nil }
+        let edits = line.commands.flatMap { edits($0, agent: agent) }
+        guard !edits.isEmpty else { return nil }
         var bytes = line.bytes
-        for offset in offsets.sorted(by: >) {
-            bytes.insert(contentsOf: insertion, at: offset)
+        for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            bytes.replaceSubrange(edit.range, with: edit.bytes)
         }
         return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// A change to the line's bytes: `bytes` in place of `range` (empty for an insertion).
+    struct Edit: Equatable {
+        var range: Range<Int>
+        var bytes: [UInt8]
     }
 
     /// True when `command` runs `simflock claim` in any of its simple commands, as the rewrite
@@ -74,13 +84,31 @@ public enum AgentRewrite {
         return (words[index + 1].value, index + 1)
     }
 
-    /// Where `--agent` goes in `command`, or nil when it is not a simflock command to rewrite.
-    static func insertionOffset(_ command: ShellLine.Command) -> Int? {
+    /// The changes `command` needs: `--agent` inserted after its last word when it has none, or
+    /// each `--agent` value of another session replaced. None when it is not a simflock command
+    /// to rewrite, has `--`, or has an `--agent` with no value or one that does not read.
+    static func edits(_ command: ShellLine.Command, agent: AgentArgument) -> [Edit] {
         let words = command.words
-        guard let (name, index) = simflockSubcommand(command), subcommands.contains(name) else { return nil }
-        let arguments = words[(index + 1)...].map(\.value)
-        guard !arguments.contains(where: { $0 == "--" || $0 == "--agent" || $0.hasPrefix("--agent=") }) else { return nil }
-        return words[words.count - 1].end
+        guard let (name, index) = simflockSubcommand(command), subcommands.contains(name) else { return [] }
+        let arguments = (index + 1)..<words.count
+        guard !arguments.contains(where: { words[$0].value == "--" }) else { return [] }
+        let flags = arguments.filter { words[$0].value == "--agent" || words[$0].value.hasPrefix("--agent=") }
+        guard !flags.isEmpty else {
+            let end = words[words.count - 1].end
+            return [Edit(range: end..<end, bytes: Array(" --agent \(agent)".utf8))]
+        }
+        var edits: [Edit] = []
+        for flag in flags {
+            let joined = words[flag].value != "--agent"
+            let valueIndex = joined ? flag : flag + 1
+            guard valueIndex < words.count else { return [] }
+            let text = joined ? String(words[flag].value.dropFirst("--agent=".count)) : words[valueIndex].value
+            guard let given = try? AgentArgument(parsing: text) else { return [] }
+            guard given.session != agent.session else { continue }
+            let word = words[valueIndex]
+            edits.append(Edit(range: word.start..<word.end, bytes: Array("\(joined ? "--agent=" : "")\(agent)".utf8)))
+        }
+        return edits
     }
 
     /// `simflock`, or a path whose last component is `simflock`.
