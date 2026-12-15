@@ -26,7 +26,7 @@ public enum Output {
 }
 
 public enum SimflockVersion {
-    public static let current = "0.1.0-rc.1"
+    public static let current = "0.1.0-rc.2"
 
     /// The Mach-O section a build stamp is linked into (`-sectcreate __TEXT __stamp <file>`) by
     /// `Scripts/install-local.sh`: one line such as `build 88, 66d095e, 2026-11-27 14:45 UTC`.

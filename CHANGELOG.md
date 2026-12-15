@@ -6,7 +6,7 @@ All notable changes to simflock are listed here. The format follows
 
 ## [Unreleased]
 
-First public version; the release candidate is 0.1.0-rc.1.
+First public version; the release candidate is 0.1.0-rc.2.
 
 ### Added
 
