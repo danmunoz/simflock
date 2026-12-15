@@ -6,7 +6,9 @@ All notable changes to simflock are listed here. The format follows
 
 ## [Unreleased]
 
-First public version; the release candidate is 0.1.0-rc.2.
+## [0.1.0] - 2026-12-15
+
+First public version.
 
 ### Added
 
@@ -17,6 +19,7 @@ First public version; the release candidate is 0.1.0-rc.2.
   memory budget, a hard ceiling, a memory-pressure gate and at most two prepares at once.
 - `setup`: the config file, and per agent (Claude Code, Codex) the skill link, hooks and sandbox
   rule. `setup --remove` takes out what it wrote. A settings file that is a symbolic link stays one.
+  Its "trust the hook in `/hooks`" step for Codex shows only when Codex does not trust it yet.
 - `init`: a project's `.simflock.json` (device, runtime, default set, name), with worktree support.
 - `hook`: Claude Code `PreToolUse` and `SessionEnd`, and Codex `SessionEnd`.
 - The `SessionEnd` hook also reconciles when another session's lease has lapsed or a warm simulator
@@ -99,6 +102,8 @@ First public version; the release candidate is 0.1.0-rc.2.
   `PreToolUse` it rewrote.
 - The skill and the `intelligence` set say that on-device models (Foundation Models) run only on
   `intelligence`, and that a model request in the first minute after a boot can fail.
+- The skill tells Codex parents to wait for a subagent that holds a claim (`wait_agent`) and release
+  only after it stops: Codex has no `close_agent`, and `interrupt_agent` leaves its command running.
 
 ### Security
 

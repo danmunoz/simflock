@@ -29,7 +29,7 @@ simulator count. Every simulator is slimmed with [SimSlim](https://github.com/Mo
 before its first boot, so it runs only the iOS services its task needs.
 
 > [!NOTE]
-> **Release candidate (0.1.0-rc.2).** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
+> **Version 0.1.0.** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
 > `uninstall` and `hook` work end to end.
 
 ## Features
@@ -65,9 +65,6 @@ before its first boot, so it runs only the iOS services its task needs.
 - Claude Code or Codex, for the agent integration (optional: simflock also works by hand)
 
 ## Install
-
-> [!NOTE]
-> The formula installs the release candidate, 0.1.0-rc.2, until v0.1.0 is out.
 
 ```sh
 brew install danmunoz/tap/simflock
