@@ -50,15 +50,15 @@ class Simflock < Formula
 
   def caveats
     <<~EOS
-      Set simflock up for your coding agents (skill link, hooks, sandbox rule):
+      Finish the install by connecting simflock to your coding agents:
         simflock setup
+      It lists what it will change in Claude Code and Codex, and asks before writing.
+
       Check the install at any time:
         simflock doctor --human
 
-      Before `brew uninstall simflock`, run:
-        simflock uninstall
-      It deletes the simulators, settings entries and state simflock made.
-      `brew uninstall` alone leaves them behind.
+      To remove simflock, run `simflock uninstall` BEFORE `brew uninstall simflock`.
+      brew alone leaves its simulators, agent settings entries and state behind.
     EOS
   end
 
