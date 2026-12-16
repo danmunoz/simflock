@@ -3,7 +3,7 @@ import Foundation
 /// `simflock uninstall [--force] [--dry-run] [--yes]`: undoes `setup` and deletes everything
 /// simflock made on the Mac except Homebrew's files, in this order: the recorded simulators
 /// (dedicated first), the strays named like simflock's, the skill links that are simflock's, the
-/// entries `setup` writes in agent settings, the config file (and its folder when that empties
+/// entries `setup` writes in agent settings and Codex's `/hooks` trust of its hook, the config file (and its folder when that empties
 /// it), and last the state folder, after collecting the checkouts it names. Then it lists the
 /// manifests left in those checkouts and project agent settings that name simflock.
 ///
@@ -188,24 +188,34 @@ public enum UninstallCommand {
 
     // MARK: Files
 
-    /// Skill links, then each agent's settings, the config file and its folder, the state folder.
+    /// Skill links, then each agent's settings (Codex's with its hook's trust), the config file and
+    /// its folder, the state folder.
     static func listFiles(_ files: UninstallFiles) -> [UninstallItem] {
         var items = Harness.allCases.map(files.skill)
         for group in files.settingsGroups { items += files.settings(group.items) }
+        items.append(files.hookTrust())
         items.sort { left, right in
-            let rank = ["skill": 0, "hooks": 1, "sandbox": 2]
-            return (left.harness.map { Harness.allCases.firstIndex(of: $0)! } ?? 0, rank[left.item] ?? 3)
-                < (right.harness.map { Harness.allCases.firstIndex(of: $0)! } ?? 0, rank[right.item] ?? 3)
+            let rank = ["skill": 0, "hooks": 1, "hook_trust": 2, "sandbox": 3]
+            return (left.harness.map { Harness.allCases.firstIndex(of: $0)! } ?? 0, rank[left.item] ?? 4)
+                < (right.harness.map { Harness.allCases.firstIndex(of: $0)! } ?? 0, rank[right.item] ?? 4)
         }
         return items + files.config() + [files.stateFolderItem()]
     }
 
     /// Removes what the listing said it would; an agent the owner kept is `declined`. Settings
-    /// files are read again, so an edit made since is kept.
+    /// files are read again, so an edit made since is kept. Codex's hook trust goes before its
+    /// hooks, while `hooks.json` still shows which record is the hook's.
     private static func removeFiles(_ files: UninstallFiles, planned: [UninstallItem], decision: Decision) -> [UninstallItem] {
         var items = planned
         for index in items.indices where items[index].item == "skill" && items[index].result == "would_remove" {
             files.removeSkill(&items[index])
+        }
+        for index in items.indices where items[index].item == "hook_trust" && items[index].result == "would_remove" {
+            if let harness = items[index].harness, decision.settings.contains(harness) {
+                files.removeHookTrust(&items[index])
+            } else {
+                items[index].result = "declined"
+            }
         }
         for group in files.settingsGroups {
             let kinds = Set(group.items.map(\.kind.rawValue))

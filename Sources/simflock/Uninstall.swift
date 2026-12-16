@@ -8,8 +8,9 @@ struct UninstallCommand: LockingCommand {
         abstract: "Undo setup and delete simflock's simulators, config file and state; Homebrew's files stay.",
         discussion: "It deletes, in this order: the simulators simflock recorded (dedicated ones first: they may hold a "
             + "sign-in), the simulators named like simflock's that it has no record of (listed apart), the skill links "
-            + "that point at simflock's skill folder, the hooks and sandbox rules setup wrote in agent settings (a file "
-            + "is copied to <file>.bak first), the config file, and last the state folder. Anything else at those paths "
+            + "that point at simflock's skill folder, the hooks and sandbox rules setup wrote in agent settings and "
+            + "Codex's /hooks trust of its hook in ~/.codex/config.toml (a file is copied to <file>.bak first), the "
+            + "config file, and last the state folder. Anything else at those paths "
             + "is listed and kept. Then it lists the .simflock.json manifests it leaves in the checkouts it recorded. In a "
             + "terminal it shows all of this and asks, and asks again for each agent's settings; without a terminal it "
             + "needs --yes and prints one JSON object. It refuses while claims are live, and inside a Claude Code or "
@@ -49,7 +50,7 @@ struct UninstallCommand: LockingCommand {
             guard Terminal.ask("Delete all of this?") else { return .no }
             var settings: Set<Harness> = []
             for harness in Harness.allCases where plan.files.contains(where: {
-                $0.harness == harness && ($0.item == "hooks" || $0.item == "sandbox") && $0.result == "would_remove"
+                $0.harness == harness && UninstallReport.settingsItems.contains($0.item) && $0.result == "would_remove"
             }) {
                 if Terminal.ask("Remove simflock's entries from \(harness.displayName)'s settings (a .bak copy is kept)?") {
                     settings.insert(harness)

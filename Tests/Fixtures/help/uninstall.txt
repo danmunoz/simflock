@@ -4,12 +4,12 @@ stay.
 It deletes, in this order: the simulators simflock recorded (dedicated ones first: they may hold a
 sign-in), the simulators named like simflock's that it has no record of (listed apart), the skill
 links that point at simflock's skill folder, the hooks and sandbox rules setup wrote in agent
-settings (a file is copied to <file>.bak first), the config file, and last the state folder.
-Anything else at those paths is listed and kept. Then it lists the .simflock.json manifests it
-leaves in the checkouts it recorded. In a terminal it shows all of this and asks, and asks again
-for each agent's settings; without a terminal it needs --yes and prints one JSON object. It refuses
-while claims are live, and inside a Claude Code or Codex session (owner_only): there only --dry-run
-works. Run it before brew uninstall.
+settings and Codex's /hooks trust of its hook in ~/.codex/config.toml (a file is copied to
+<file>.bak first), the config file, and last the state folder. Anything else at those paths is
+listed and kept. Then it lists the .simflock.json manifests it leaves in the checkouts it recorded.
+In a terminal it shows all of this and asks, and asks again for each agent's settings; without a
+terminal it needs --yes and prints one JSON object. It refuses while claims are live, and inside a
+Claude Code or Codex session (owner_only): there only --dry-run works. Run it before brew uninstall.
 
 USAGE: simflock uninstall [--force] [--dry-run] [--yes]
 

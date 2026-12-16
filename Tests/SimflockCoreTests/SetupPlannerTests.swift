@@ -71,8 +71,9 @@ import Testing
         #expect(second.next.isEmpty)
     }
 
-    /// After `uninstall`, `setup` writes the same Codex hook again, and Codex's trust in
-    /// config.toml (kept: it is the owner's) still holds for it: no "trust it in /hooks" (M3.5 1d).
+    /// After `setup --remove`, which keeps Codex's trust in config.toml, `setup` writes the same
+    /// Codex hook again and the trust still holds for it: no "trust it in /hooks" (M3.5 1d).
+    /// `uninstall` removes that trust (`UninstallHookTrustTests`).
     @Test func aCodexHookCodexAlreadyTrustsAsksForNoTrust() throws {
         let home = try Home()
         let key = home.url.appending(path: ".codex/hooks.json").path(percentEncoded: false) + ":session_end:0:0"

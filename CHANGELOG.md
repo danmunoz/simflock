@@ -6,6 +6,14 @@ All notable changes to simflock are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `uninstall` also removes Codex's `/hooks` trust of simflock's SessionEnd hook from
+  `~/.codex/config.toml` (with a `.bak` copy), with Codex's other settings and only on the owner's
+  yes for them. Before, a `setup` after `uninstall` wrote the same hook and Codex ran it on the old
+  trust without asking, unlike on a Mac that never had simflock. A record of another hook stays.
+  `setup --remove` still keeps the trust.
+
 ## [0.1.0] - 2026-12-15
 
 First public version.

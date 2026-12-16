@@ -2,7 +2,8 @@ import Foundation
 
 /// One file, link or folder `uninstall` removes, or lists and keeps.
 public struct UninstallItem: Sendable, Equatable {
-    /// `skill`, `hooks`, `sandbox`, `config`, `config_folder`, `state_folder`.
+    /// `skill`, `hooks`, `hook_trust` (Codex's `/hooks` trust of simflock's hook), `sandbox`,
+    /// `config`, `config_folder`, `state_folder`.
     public var item: String
     public var harness: Harness?
     public var path: URL

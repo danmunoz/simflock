@@ -155,8 +155,9 @@ brew uninstall simflock        # then the binary, SimSlim and the skill folder
 `uninstall` removes everything simflock made on the Mac, in this order: the simulators it
 recorded (dedicated ones first, since they may hold a sign-in), simulators named like its own
 that it has no record of (listed apart), the skill links that point at its skill folder, the
-hooks and sandbox rules `setup` wrote (each settings file copied to `<file>.bak` first), the
-config file, and last the state folder. Anything else at those paths is listed and kept. It then
+hooks and sandbox rules `setup` wrote, Codex's `/hooks` trust of simflock's hook in
+`~/.codex/config.toml` (each file copied to `<file>.bak` first), the config file, and last the
+state folder. Anything else at those paths is listed and kept. It then
 lists the `.simflock.json` manifests it leaves in your projects. It refuses while agents hold
 claims; `--force` releases them first. Without a terminal it needs `--yes`. Run it before
 removing the binary: a failure part-way leaves the state folder, and running it again finishes.
@@ -168,7 +169,8 @@ Run it yourself, in a terminal of your own. Inside a Claude Code or Codex sessio
 nothing, whatever the flags, and fails with `owner_only`; there only `--dry-run` works.
 
 `simflock setup --remove` takes out only what `setup` wrote, with the same item flags and
-`--dry-run`. `Scripts/install-local.sh --remove` takes a local install out. It first runs
+`--dry-run`. It keeps Codex's trust of the hook, so a `setup` after it needs no new trust in
+`/hooks`; after `uninstall`, Codex asks again. `Scripts/install-local.sh --remove` takes a local install out. It first runs
 `simflock setup --remove`, so no hook is left calling a missing binary (with another `simflock`
 still on the `PATH`, such as a Homebrew one, it removes only this install's skill links);
 `config.json`, the state folder and the simulators stay unless you run `simflock uninstall` first,

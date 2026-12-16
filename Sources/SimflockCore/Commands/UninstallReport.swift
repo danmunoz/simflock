@@ -52,7 +52,7 @@ public struct UninstallReport: Sendable, Equatable {
             return ["Fix what failed above, then run simflock uninstall again: it deletes what is left."]
         case .done:
             var steps: [String] = []
-            if files.contains(where: { ["hooks", "sandbox", "skill"].contains($0.item) && $0.result == "removed" }) {
+            if files.contains(where: { Self.agentItems.contains($0.item) && $0.result == "removed" }) {
                 steps.append("Restart running agent sessions: they keep the skill, hooks and rules they started with.")
             }
             steps.append("Remove simflock itself the way it was installed (brew uninstall simflock).")
@@ -162,11 +162,17 @@ public struct UninstallReport: Sendable, Equatable {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    /// The items in agents' own files: the skill link, and what the owner is asked about per agent.
+    public static let agentItems: Set<String> = settingsItems.union(["skill"])
+    /// What the owner is asked about per agent: its settings, and Codex's trust of its hook.
+    public static let settingsItems: Set<String> = ["hooks", "sandbox", "hook_trust"]
+
     static func title(_ item: String) -> String {
         switch item {
         case "skill": "skill link"
         case "hooks": "hooks"
         case "sandbox": "sandbox rule"
+        case "hook_trust": "hook trust in /hooks"
         case "config": "config file"
         case "config_folder": "config folder"
         case "state_folder": "state folder"

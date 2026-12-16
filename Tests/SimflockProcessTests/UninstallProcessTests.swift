@@ -101,11 +101,12 @@ import Testing
         func text(_ relative: String) throws -> String { try String(contentsOfFile: root.path(relative), encoding: .utf8) }
     }
 
-    /// Setup done, a pool and a dedicated simulator claimed and released, two strays, and two
-    /// simulators that are not simflock's.
+    /// Setup done and its Codex hook trusted in `/hooks` beside another hook's trust, a pool and a
+    /// dedicated simulator claimed and released, two strays, and two simulators that are not simflock's.
     static func populated() throws -> (world: World, pool: String, dedicated: String) {
         let world = try World()
         try world.setUp()
+        world.root.write(".codex/config.toml", trustedConfig(world))
         let pool = try world.claimAndRelease("base")
         let dedicated = try world.claimAndRelease("account")
         _ = try world.createSimulator("simflock base 5", booted: true)
@@ -113,6 +114,15 @@ import Testing
         _ = try world.createSimulator("iPhone 18 Pro", booted: true)
         _ = try world.createSimulator("simflock base x", booted: false)
         return (world, pool, dedicated)
+    }
+
+    /// Codex's config.toml after the owner trusted simflock's hook (`setup`'s entry, first in
+    /// SessionEnd; the hash is `CodexHookTrustTests.setupEntryHash`) and another one in `/hooks`.
+    static func trustedConfig(_ world: World) -> String {
+        let hooks = world.root.path(".codex/hooks.json")
+        return "model = \"gpt-5\"\n\n[hooks.state.\"\(hooks):session_end:0:0\"]\n"
+            + "trusted_hash = \"sha256:cf56a9f63ff0375e84877fa5306c000f0406f124d3199a03f7e98fcc24a47a70\"\n\n"
+            + "[hooks.state.\"\(hooks):pre_tool_use:0:0\"]\ntrusted_hash = \"sha256:another\"\n"
     }
 
     static func rows(_ object: [String: Any], _ key: String) -> [[String: Any]] {
@@ -138,7 +148,10 @@ import Testing
         #expect(simulators.map { $0["group"] as? String } == ["dedicated", "pool", "stray", "stray"])
         #expect(simulators.map { $0["udid"] as? String }.prefix(2) == [dedicated, pool])
         #expect(Set(simulators.map { $0["result"] as? String }) == ["would_delete"])
-        for (item, harness) in [("skill", "claude"), ("hooks", "claude"), ("sandbox", "claude"), ("skill", "codex"), ("hooks", "codex"), ("sandbox", "codex")] {
+        for (item, harness) in [
+            ("skill", "claude"), ("hooks", "claude"), ("sandbox", "claude"), ("skill", "codex"), ("hooks", "codex"), ("hook_trust", "codex"),
+            ("sandbox", "codex"),
+        ] {
             #expect(Self.file(listed, item, harness)?["result"] as? String == "would_remove", "\(item) \(harness)")
         }
         for item in ["config", "config_folder", "state_folder"] {
@@ -222,6 +235,10 @@ import Testing
         #expect(world.exists(".claude/settings.json.bak"))
         #expect(!(try world.text(".codex/hooks.json")).contains("simflock"))
         #expect(try world.text(".codex/rules/default.rules") == "prefix_rule(pattern=[\"git\"], decision=\"allow\")\n")
+        // Codex's trust of simflock's hook goes; the other hook's stays, and so does the rest.
+        let hooks = world.root.path(".codex/hooks.json")
+        #expect(try world.text(".codex/config.toml") == "model = \"gpt-5\"\n\n[hooks.state.\"\(hooks):pre_tool_use:0:0\"]\ntrusted_hash = \"sha256:another\"\n")
+        #expect(try world.text(".codex/config.toml.bak") == Self.trustedConfig(world))
         // The manifests it keeps are named, and kept.
         #expect(report["manifests"] as? [String] == [world.root.path("Repos/sample-app/.simflock.json")])
         #expect(world.exists("Repos/sample-app/.simflock.json"))
