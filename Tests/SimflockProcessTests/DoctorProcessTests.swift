@@ -47,13 +47,14 @@ import Testing
         #expect(world.calls("create").isEmpty && world.calls("delete").isEmpty)
     }
 
-    @Test func humanPrintsTextStartingWithSimflock() throws {
+    @Test func humanPrintsTheHeadingWithTheVerdict() throws {
         let world = try W()
         let result = try world.run(["doctor", "--human"])
         #expect(result.status == 0, "\(result.stderrText)")
         #expect(result.stderr.isEmpty)
-        #expect(result.stdoutText.hasPrefix("simflock "))
-        #expect(result.stdoutText.contains("No problems."))
+        #expect(result.stdoutText.hasPrefix(" simflock doctor"))
+        #expect(result.stdoutText.split(separator: "\n").first?.contains("✓ no problems") == true)
+        #expect(!result.stdoutText.contains("\u{1B}"))
         #expect(!result.stdoutText.hasPrefix("{"))
     }
 

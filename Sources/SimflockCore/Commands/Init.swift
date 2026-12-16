@@ -146,9 +146,18 @@ public enum InitCommand {
         return lines
     }
 
-    /// The old and the new content of the file.
-    public static func changes(_ plan: InitPlan) -> [String] {
-        let path = plan.file.path(percentEncoded: false)
+    /// The two dim lines above the form: the checkout and the manifest that applies now, `~` paths.
+    public static func context(planner: InitPlanner, home: String, style: TerminalStyle = .plain) -> [String] {
+        let manifest = planner.current.map { TerminalText.abbreviate($0.file.path(percentEncoded: false), home: home) } ?? "none yet"
+        return [
+            style.dim("Checkout: " + TerminalText.abbreviate(planner.checkout.root, home: home)),
+            style.dim("Manifest: " + manifest),
+        ]
+    }
+
+    /// The old and the new content of the file, its path shortened against `home` when given.
+    public static func changes(_ plan: InitPlan, home: String = "") -> [String] {
+        let path = TerminalText.abbreviate(plan.file.path(percentEncoded: false), home: home)
         guard plan.result != .unchanged else {
             // No file and every value at its default: a file would change nothing.
             guard plan.old != nil else {
@@ -171,13 +180,17 @@ public enum InitCommand {
     }
 
     /// What a plain `claim` here gets, and what is left.
-    public static func summary(_ plan: InitPlan) -> String {
+    public static func summary(_ plan: InitPlan, home: String = "") -> String {
         let resolved = plan.resolved
         var lines = [
             "A plain `simflock claim` here now gets: \(resolved.set.rawValue), \(resolved.deviceType.name), "
                 + "\(resolved.runtime.name) (project \(resolved.project)).",
         ]
-        let next = next(plan) + ["Add project routing (another device or OS for some tasks) to AGENTS.md if it needs any."]
+        var paths = [plan.file, plan.replaces, plan.shadowedBy].compactMap { $0?.path(percentEncoded: false) }
+        paths.sort { $0.count > $1.count }
+        let next = (next(plan) + ["Add project routing (another device or OS for some tasks) to AGENTS.md if it needs any."]).map { line in
+            paths.reduce(line) { $0.replacingOccurrences(of: $1, with: TerminalText.abbreviate($1, home: home)) }
+        }
         if plan.result != .unchanged {
             lines.append("")
             lines.append("Next:")

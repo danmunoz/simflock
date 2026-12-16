@@ -65,7 +65,8 @@ import Testing
         let report = try StatusCommand.run(deps, commandLine: "simflock status")
         #expect(report.overBudget && report.ceilingGB == 12)
         #expect(report.json.compact.contains(#""budgetGB":8.0,"ceilingGB":12.0,"overBudget":true,"pressure":"warn","usedGB":11.4"#))
-        #expect(report.table.contains("Memory: 11.4 of 8.0 GB (over budget by 3.4; ceiling 12.0; pressure warn; pool 11.4, "))
+        let text = report.table(home: "/Users/tester", width: 78)
+        #expect(text.contains(" Memory   11.4 of 8.0 GB budget · ! over budget by 3.4 · ceiling 12.0\n          pressure warn\n          pool 11.4 · "))
     }
 
     @Test func reportsSimulatorsClaimsMemoryDiskPoolAndOlderRuntimes() throws {
@@ -110,15 +111,15 @@ import Testing
         #expect(line.contains(#""memory":{"budgetGB":16.0,"ceilingGB":24.0,"overBudget":true,"pressure":null,"usedGB":21.6,"poolGB":11.6,"testingClonesGB":0.0,"otherGB":10.0,"pendingGB":0.0,"others":[{"udid":"OWN-1","name":"iPhone 18 Pro","set":"default","state":"Booted","costGB":10.0}]}"#))
         #expect(line.contains(#""pool":{"size":3,"maxSimulators":8,"dedicated":1,"preparing":0,"prepareLimit":2}"#))
 
-        let table = report.table
+        let table = report.table(home: "/Users/tester", width: 78)
         #expect(table.contains("SIMULATOR"))
         #expect(table.split(separator: "\n").contains { $0.hasPrefix("simflock base 2 ") && $0.contains(" warm ") })
         #expect(table.contains("its runtime iOS-26-0 is not installed"))
         #expect(table.contains("shuts down in 7 min"))
         #expect(table.contains("c-00000001"))
-        #expect(table.contains("Memory: 21.6 of 16.0 GB"))
-        #expect(table.contains("Pool: 3 of 8 simulators, plus 1 dedicated; 0 of 2 prepares running"))
-        #expect(table.contains("Dedicated on an older runtime: simflock account 4 (app)"))
+        #expect(table.contains(" Memory   21.6 of 16.0 GB budget"))
+        #expect(table.contains(" Pool     3 of 8 simulators · 1 dedicated · 0 of 2 prepares running"))
+        #expect(table.contains("Dedicated on an older runtime\n   simflock account 4 (app): its runtime iOS-26-0 is not installed"))
         #expect(!table.split(separator: "\n").contains { $0.hasSuffix(" ") })
     }
 
@@ -162,8 +163,9 @@ import Testing
         #expect(report.preparing == 1 && report.pendingGB == 7.6)
         #expect(report.json.compact.contains(#""pool":{"size":3,"maxSimulators":8,"dedicated":0,"preparing":1,"prepareLimit":2}"#))
         #expect(report.json.compact.contains(#""pendingGB":7.6"#))
-        #expect(report.table.contains("Memory: 3.8 of 16.0 GB (ceiling 24.0; pressure unknown; pool 3.8, test clones 0.0, other simulators 0.0), 7.6 GB more for claims in progress"))
-        #expect(report.table.contains("Pool: 3 of 8 simulators, plus 0 dedicated; 1 of 2 prepares running"))
+        let text = report.table(home: "/Users/tester", width: 78)
+        #expect(text.contains(" Memory   3.8 of 16.0 GB budget · ceiling 24.0 · pressure unknown\n          pool 3.8 · test clones 0.0 · other simulators 0.0\n          7.6 GB more for claims in progress\n"))
+        #expect(text.contains(" Pool     3 of 8 simulators · 0 dedicated · 1 of 2 prepares running"))
     }
 
     @Test func ownerStatePrintsAllThreeCases() {
@@ -187,7 +189,7 @@ import Testing
         let report = try StatusCommand.run(dependencies(scratch, CommandSkeletonTests.FakeSimctl([])), commandLine: "simflock status")
         #expect(report.json.compact
             == #"{"simulators":[],"claims":[],"memory":{"budgetGB":16.0,"ceilingGB":24.0,"overBudget":false,"pressure":null,"usedGB":0.0,"poolGB":0.0,"testingClonesGB":0.0,"otherGB":0.0,"pendingGB":0.0,"others":[]},"disk":{"freeGB":123.0,"poolGB":0.0},"pool":{"size":0,"maxSimulators":8,"dedicated":0,"preparing":0,"prepareLimit":2},"olderRuntime":[]}"#)
-        #expect(report.table.hasPrefix("No simulators in the pool.\n\nNo claims.\n"))
+        #expect(report.table(home: "/Users/tester", width: 78).hasPrefix("No simulators in the pool yet. An agent's first `simflock claim` creates one.\n\nNo claims.\n"))
     }
 
     @Test func invalidConfigIsSetup() {

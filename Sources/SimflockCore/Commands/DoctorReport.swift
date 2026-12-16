@@ -1,6 +1,6 @@
 import Foundation
 
-/// What `doctor` prints, computed once; `json` and `text` are two views of it.
+/// What `doctor` prints, computed once; `json` and `text(home:width:style:)` are two views of it.
 public struct DoctorReport: Sendable {
     /// Something that stops a claim, loses a place in the pool or leaves an agent without its
     /// skill. `error` is the error a `claim` would print for it, when there is one.
@@ -201,82 +201,6 @@ public struct DoctorReport: Sendable {
 
     static func sandbox(_ agent: AgentFound) -> String {
         agent.sandboxOn.map { $0 ? "on" : "off" } ?? "unknown"
-    }
-
-    // MARK: Text
-
-    /// `doctor --human`: the facts, the setup items, then what is wrong and what was repaired.
-    public var text: String {
-        var lines = ["simflock \(host.version), \(host.architecture), macOS \(host.macOS)"]
-        if let xcode {
-            let source = xcode.fromEnvironment ? "DEVELOPER_DIR" : "xcode-select"
-            lines.append("Xcode: \(xcode.version ?? "version unknown") (\(xcode.developerDirectory), from \(source))")
-        } else {
-            lines.append("Xcode: not found")
-        }
-        lines.append("SimSlim: " + (simslimPath.map { "\(simslimVersion ?? "version unknown") (\($0))" } ?? "not found"))
-        if let runtimes {
-            // Two runtimes can share a version (`iOS-27-2` and `iOS-27-2-iPhone19-4`): one mention each.
-            func unique(_ names: [String]) -> [String] { names.reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
-            let usable = unique(runtimes.filter(\.usable).map { "iOS \($0.version)" })
-            let other = unique(runtimes.filter { !$0.usable }.map { "iOS \($0.version)" + ($0.available ? "" : ", unavailable") })
-            lines.append(
-                "Runtimes: " + (usable.isEmpty ? "none usable" : usable.joined(separator: ", "))
-                    + (other.isEmpty ? "" : "; not usable (below \(DeviceCatalog.minimumRuntimeVersion) or unavailable): \(other.joined(separator: "; "))")
-            )
-        }
-        if let project {
-            lines.append("Project: \(project.project) (\(project.checkout)); " + (project.manifest.map { "manifest \($0)" } ?? "no manifest"))
-            if let set = project.set, let device = project.device, let runtime = project.runtime {
-                lines.append("A plain claim here: \(set) on \(device), iOS \(runtime)")
-            }
-        }
-        let device = config?.defaultDevice.map { "defaultDevice \"\($0)\"" } ?? "no defaultDevice"
-        lines.append("Config: \(configPath) (\(config == nil ? "does not read" : device))")
-        lines.append(
-            "Memory: budget \(budgetGB.map(Self.gb) ?? "?") GB of \(Self.gb(physicalGB)) GB, ceiling \(ceilingGB.map(Self.gb) ?? "?") GB; "
-                + "pressure \(pressure?.name ?? "unknown")"
-        )
-        let free = freeDiskGB.map { "\(Self.gb($0)) GB free" } ?? "free space unknown"
-        if let status {
-            lines.append("Disk: \(free); the pool takes \(Self.gb(status.poolDiskGB)) GB")
-            lines.append("Pool: \(status.poolSize) of \(status.maxSimulators) simulators, plus \(status.dedicatedCount) dedicated")
-        } else {
-            lines.append("Disk: \(free)")
-            lines.append("Pool: not read")
-        }
-
-        lines += ["", "Setup:"]
-        for row in setup {
-            let who = row.item.harness.map { "\($0.displayName) " } ?? ""
-            var line = "- \(who)\(row.item.title.lowercased()): \(row.state.replacingOccurrences(of: "_", with: " ")) (\(row.path))"
-            if let detail = row.detail { line += "; \(detail)" }
-            if let command = row.command { line += "; `\(command)`" }
-            lines.append(line)
-        }
-        for agent in agents { lines.append("- \(agent.harness.displayName) sandbox: \(Self.sandbox(agent))") }
-
-        lines += ["", problems.isEmpty ? "No problems." : "Problems (\(problems.count)):"]
-        for problem in problems {
-            lines.append("- [\(problem.check)] \(problem.message)")
-            if let fix = problem.fix ?? problem.error?.next { lines.append("  Run: \(fix)") }
-        }
-        if !warnings.isEmpty {
-            lines += ["", "Warnings (\(warnings.count)):"]
-            for warning in warnings {
-                lines.append("- [\(warning.check)] \(warning.message)")
-                if let command = warning.command { lines.append("  Run: \(command)") }
-            }
-        }
-        if let fixed {
-            lines += ["", fixed.isEmpty ? "Nothing to repair." : "Repaired:"]
-            for entry in fixed {
-                lines.append("- \(entry.fix) \(entry.subject): \(entry.result)" + (entry.message.map { " (\($0))" } ?? ""))
-            }
-        }
-        // The entries by hand, for an agent whose sandbox has no rule and an owner who would rather not run `setup`.
-        if warnings.contains(where: { $0.check == "sandbox" }), !sandboxText.isEmpty { lines += ["", sandboxText] }
-        return lines.joined(separator: "\n") + "\n\n" + SetupTexts.byHand + "\n"
     }
 }
 

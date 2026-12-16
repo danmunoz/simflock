@@ -156,23 +156,4 @@ public struct SetupRemoval: Sendable, Equatable {
         entries.contains { $0.result == .removed || $0.result == .wouldRemove }
             ? ["Restart running agent sessions: they keep the hooks and rules they started with."] : []
     }
-
-    /// The exact change of each item that removes, and what is left for each one that cannot.
-    public var changes: [String] {
-        var lines: [String] = []
-        for entry in entries {
-            let who = entry.item.harness.map { "\($0.displayName) " } ?? ""
-            let path = entry.path.path(percentEncoded: false)
-            switch entry.result {
-            case .removed, .wouldRemove:
-                lines.append("\(who)\(entry.item.title.lowercased()), \(path):")
-                lines += entry.lines.map { "  \($0)" }
-            case .left:
-                lines.append("\(who)\(entry.item.title.lowercased()), \(path): left as it is (\(entry.found ?? "not simflock's"))")
-            case .unchanged:
-                lines.append("\(who)\(entry.item.title.lowercased()), \(path): nothing to remove")
-            }
-        }
-        return lines
-    }
 }

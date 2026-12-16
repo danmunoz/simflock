@@ -18,6 +18,7 @@ struct StatusCommand: LockingCommand {
     func run(_ dependencies: Dependencies, commandLine: String) throws {
         if let agent = agent.agent { _ = try AgentArgument(parsing: agent) }
         let report = try SimflockCore.StatusCommand.run(dependencies, commandLine: commandLine)
-        Output.writeStdout(human ? report.table : Output.successLine(report.json))
+        let home = dependencies.environment.homeDirectory.path(percentEncoded: false)
+        Output.writeStdout(human ? report.table(home: home, width: Terminal.reportWidth, style: Terminal.style) : Output.successLine(report.json))
     }
 }

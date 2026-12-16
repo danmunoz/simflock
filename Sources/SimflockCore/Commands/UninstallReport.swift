@@ -1,6 +1,6 @@
 import Foundation
 
-/// What `uninstall` would delete or did, as one JSON object (headless) or text (a terminal).
+/// What `uninstall` would delete or did, as one JSON object (headless) or text (a terminal, `text(home:width:style:)`).
 public struct UninstallReport: Sendable, Equatable {
     public enum Result: String, Sendable {
         /// `--dry-run`: nothing changed.
@@ -105,61 +105,6 @@ public struct UninstallReport: Sendable, Equatable {
             ("files", .array(files)), ("manifests", .array(manifests.map(JSONValue.string))), ("projectSettings", .array(settings)),
             ("notes", .array(notes.map(JSONValue.string))), ("next", .array(next.map(JSONValue.string))),
         ])
-    }
-
-    // MARK: Text
-
-    /// What it will delete, for the terminal's question; after the run, what it did.
-    public var text: String {
-        var lines: [String] = []
-        let done = result != .wouldDelete && result != .cancelled
-        if !claims.isEmpty {
-            lines.append(done ? "Claims released:" : "Claims it releases first (--force), ending those agents' work:")
-            lines += claims.map { "  - \($0.claimID): \($0.set) in \($0.checkout)\(done ? "" : ", \($0.leaseMinutes) min left")" }
-        }
-        let headings: [(UninstallSimulator.Group, String)] = [
-            (.dedicated, "Dedicated simulators. " + Self.dedicatedText),
-            (.pool, "Pool simulators:"),
-            (.stray, Self.strayText),
-        ]
-        for (group, heading) in headings {
-            let rows = simulators.filter { $0.group == group }
-            guard !rows.isEmpty else { continue }
-            lines.append(heading)
-            lines += rows.map { row in
-                let place = row.udid.map { "\($0), \(row.state)" } ?? "a reserved name, no simulator yet"
-                return "  - \(row.name) (\(place))" + (done ? ": \(Self.label(row.result))" : "") + (row.message.map { ". \($0)" } ?? "")
-            }
-        }
-        let changing = files.filter { $0.result != "unchanged" }
-        if !changing.isEmpty {
-            lines.append("Files (an agent settings file is copied to <file>.bak first):")
-            for item in changing {
-                let who = item.harness.map { "\($0.displayName) " } ?? ""
-                var line = "  - \(who)\(Self.title(item.item)), \(item.pathText): \(Self.label(item.result))"
-                if let found = item.found { line += " (\(found))" }
-                if let message = item.message { line += ". \(message)" }
-                lines.append(line)
-                if !done { lines += item.lines.map { "      \($0)" } }
-                lines += item.kept.map { "      kept: \($0)" }
-            }
-        }
-        if !hasWork && !done { lines.append("Nothing of simflock's to delete.") }
-        lines.append("Manifests kept: " + (manifests.isEmpty ? "none found." : ""))
-        lines += manifests.map { "  - \($0)" }
-        if !projectSettings.isEmpty {
-            lines.append("Project agent settings with simflock entries, not edited:")
-            for file in projectSettings {
-                lines.append("  - \(file.path)")
-                lines += file.entries.map { "      \($0)" }
-            }
-        }
-        lines += notes.filter { $0 == Self.manifestText || $0 == Self.projectSettingsText }
-        if !next.isEmpty {
-            lines.append("Next:")
-            lines += next.map { "  - \($0)" }
-        }
-        return lines.joined(separator: "\n") + "\n"
     }
 
     /// The items in agents' own files: the skill link, and what the owner is asked about per agent.

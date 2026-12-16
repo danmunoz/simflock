@@ -1,8 +1,10 @@
 OVERVIEW: Set up the config file, and per agent the skill link, hooks and sandbox rule.
 
-In a terminal with no item flag it shows a checklist; otherwise it does what the flags name and
-prints one JSON object. With no item flag it sets up the config file only. None of it is needed for
-a claim outside a sandbox. A file it changes is copied to <file>.bak first.
+In a terminal with no item flag it takes three steps: Agents (tick what simflock adds to each
+agent), Default device, and a Review of every change before anything is written. With an item flag,
+or with no terminal, it does what the flags name and prints one JSON object (with no item flag and
+no terminal, that sets up the config file only). None of it is needed for a claim outside a
+sandbox. A file it changes is copied to <file>.bak first.
 
 Sandbox (needed only where the agent sandboxes commands; `simflock setup --sandbox` writes it):
 - Claude Code: add "simflock *", "rtk proxy simflock *" to sandbox.excludedCommands in
@@ -33,7 +35,7 @@ Keep Simulators Running"); otherwise quitting it shuts down every agent's simula
 - Once per project, only if the defaults do not fit: `simflock init` writes .simflock.json (device,
 runtime, default set); add project routing to AGENTS.md, and show the owner before committing.
 
-USAGE: simflock setup [--recommended] [--skill] [--hooks] [--sandbox] [--harness <harness> ...] [--default-device <default-device>] [--overwrite] [--dry-run] [--yes] [--remove]
+USAGE: simflock setup [--recommended] [--skill] [--hooks] [--sandbox] [--harness <harness> ...] [--default-device <device>] [--overwrite] [--dry-run] [--yes] [--remove]
 
 OPTIONS:
   --recommended           The config file, and the skill, hooks and sandbox rule for every agent
@@ -43,7 +45,7 @@ OPTIONS:
   --sandbox               Add the sandbox rule that lets simflock run outside each agent's sandbox.
   --harness <harness>     An agent to set up (repeatable; default: every agent found). (values:
                           claude, codex)
-  --default-device <default-device>
+  --default-device <device>
                           The device type to store as defaultDevice (default: the automatic one).
   --overwrite             Replace an item that is set up differently.
   --dry-run               Report what it would write and change nothing.

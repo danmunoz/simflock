@@ -5,7 +5,8 @@ struct Simflock: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "simflock",
         abstract: "A shared pool of slim iOS simulators for coding agents.",
-        discussion: "Agents: follow the simflock skill (`simflock setup --skill` links it). Every command prints JSON on stdout; a failure is "
+        discussion: "People: run `simflock setup` once, then `simflock doctor --human` and `simflock status --human` to look around.\n\n"
+            + "Agents: follow the simflock skill (`simflock setup --skill` links it). Every command prints JSON on stdout; a failure is "
             + "one JSON object on stderr with error, action, message and, where there is one, next.",
         version: SimflockVersion.display(stamp: BuildStamp.embedded),
         subcommands: [

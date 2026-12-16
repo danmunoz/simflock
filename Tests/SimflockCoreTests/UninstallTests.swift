@@ -70,14 +70,14 @@ import Testing
         Un.setUp(bench)
         bench.scratch.write(".config/simflock/notes.txt", "mine\n")
         try bench.write(State(simulators: [dedicated.record, B.record(B.device(2, .shutdown))]))
-        let text = try Un.run(bench, .init(dryRun: true)).text
-        let order = ["Dedicated simulators.", "Pool simulators:", "Named like simflock's, not recorded", "Files ", "Manifests kept:"]
+        let text = try Un.run(bench, .init(dryRun: true)).text(home: "/Users/tester", width: 78)
+        let order = ["Dedicated simulators (1)", "Pool simulators (1)", "Named like simflock's, not recorded (1)", "Files (", "Manifests kept:"]
         let positions = order.compactMap { text.range(of: $0)?.lowerBound }
         #expect(positions.count == order.count && positions == positions.sorted(), "\(text)")
-        #expect(text.contains("  - simflock app account (\(Pool.udid(1)), Shutdown)"))
+        #expect(text.contains("   - simflock app account (\(Pool.udid(1)), Shutdown)"))
         #expect(text.contains("remove from hooks.PreToolUse"))
         #expect(text.contains("kept: ") && text.contains("notes.txt"))
-        #expect(!text.contains("Next:"))
+        #expect(!text.contains("Next"))
     }
 
     @Test func aDryRunWithNoStateFolderCreatesNone() throws {

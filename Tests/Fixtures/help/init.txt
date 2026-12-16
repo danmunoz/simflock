@@ -1,11 +1,13 @@
 OVERVIEW: Write or update this project's .simflock.json: the device, runtime and default set of a
 plain claim.
 
-In a terminal with no value flag it shows a form; otherwise it sets what the flags name and prints
-one JSON object. In a linked worktree it writes the main worktree's file by default (every worktree
-reads it), or this checkout's with --here. Every value is checked against the installed device
-types and runtimes. It never runs git: show the owner the file, then commit it or ignore it.
-Locale, appearance and permissions are not manifest keys; they stay in the project's own test setup.
+In a terminal with no value flag it shows a form with a row each for the device, runtime, default
+set and name (and the location, in a linked worktree): ←/→ change a row, Space lists every device
+or runtime. Otherwise it sets what the flags name and prints one JSON object. In a linked worktree
+it writes the main worktree's file by default (every worktree reads it), or this checkout's with
+--here. Every value is checked against the installed device types and runtimes. It never runs git:
+show the owner the file, then commit it or ignore it. Locale, appearance and permissions are not
+manifest keys; they stay in the project's own test setup.
 
 USAGE: simflock init [--device <device>] [--runtime <runtime>] [--default <set>] [--name <name>] [--unset <key> ...] [--here] [--main] [--dry-run] [--yes]
 

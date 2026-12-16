@@ -6,8 +6,9 @@ struct InitCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "init",
         abstract: "Write or update this project's .simflock.json: the device, runtime and default set of a plain claim.",
-        discussion: "In a terminal with no value flag it shows a form; otherwise it sets what the flags name and prints one "
-            + "JSON object. In a linked worktree it writes the main worktree's file by default (every worktree reads "
+        discussion: "In a terminal with no value flag it shows a form with a row each for the device, runtime, default set "
+            + "and name (and the location, in a linked worktree): ←/→ change a row, Space lists every device or "
+            + "runtime. Otherwise it sets what the flags name and prints one JSON object. In a linked worktree it writes the main worktree's file by default (every worktree reads "
             + "it), or this checkout's with --here. Every value is checked against the installed device types and "
             + "runtimes. It never runs git: show the owner the file, then commit it or ignore it. Locale, appearance and "
             + "permissions are not manifest keys; they stay in the project's own test setup."
@@ -50,59 +51,62 @@ struct InitCommand: ParsableCommand {
     }
 
     func run() throws {
-        let planner = try InitPlanner(try Live.dependencies())
+        let dependencies = try Live.dependencies()
+        let planner = try InitPlanner(dependencies)
         let request = request
         if request.hasValueFlag || !Terminal.isInteractive {
             let plan = try SimflockCore.InitCommand.headless(request, planner: planner)
             Output.writeStdout(SimflockCore.InitCommand.json(plan, request: request).compact + "\n")
             return
         }
-        try InitFormSession(planner: planner, request: request, yes: yes).run()
+        try InitFormSession(
+            planner: planner, request: request, yes: yes, home: dependencies.environment.homeDirectory.path(percentEncoded: false)
+        ).run()
     }
 }
 
-/// The form in a terminal: the header and a first question, the form, the name, the change, a
-/// last question.
+/// The form in a terminal: two context lines, the form, a recap line, the change, a last question.
+/// The form model and every line of text live in SimflockCore; this wires them to `Terminal.form`,
+/// `Terminal.ask` and the output.
 struct InitFormSession {
     let planner: InitPlanner
     let request: SimflockCore.InitCommand.Request
     let yes: Bool
+    let home: String
 
     func run() throws {
-        Output.writeStdout(SimflockCore.InitCommand.header(planner: planner).joined(separator: "\n") + "\n\n")
-        guard Terminal.ask("Configure simflock for this project?", defaultYes: true) else {
-            Output.writeStdout("simflock init cancelled; nothing changed.\n")
-            return
-        }
-        Output.writeStdout("\n")
+        let style = Terminal.style
+        Output.writeStdout(
+            SimflockCore.InitCommand.context(planner: planner, home: home, style: style).joined(separator: "\n") + "\n\n"
+        )
         let location = try planner.location(here: request.here, main: request.main)
         var form = InitForm(planner: planner, values: InitValues(planner.current), location: location)
-        let outcome = try Terminal.form(lines: { form.lines() }) { key in form.handle(key) }
+        let outcome = try Terminal.form(lines: { size in form.screen(size: size, home: home, style: style) }) { key in form.handle(key) }
         guard outcome == .confirmed else {
             Output.writeStdout("simflock init cancelled; nothing changed.\n")
             return
         }
-        var values = form.values
+        Output.writeStdout(TerminalText.truncate(form.recap(style: style), to: Terminal.size.columns) + "\n")
+        let values = form.values
         let project = planner.current?.name ?? planner.checkout.project
-        let name = Terminal.prompt("Project name", default: project)
-        if let warning = SimflockCore.InitCommand.nameWarning(from: project, to: name) {
+        if let warning = SimflockCore.InitCommand.nameWarning(from: project, to: form.effectiveName) {
             Output.writeStdout(warning + "\n")
         }
-        values.name = name
         let plan = try planner.plan(values, at: form.location)
-        Output.writeStdout("\n" + SimflockCore.InitCommand.changes(plan).joined(separator: "\n") + "\n\n")
+        Output.writeStdout("\n" + SimflockCore.InitCommand.changes(plan, home: home).joined(separator: "\n") + "\n\n")
         var done = plan
+        let path = TerminalText.abbreviate(plan.file.path(percentEncoded: false), home: home)
         if plan.result == .unchanged {
             // Nothing to write; the summary still says what a claim here gets.
         } else if request.dryRun {
             Output.writeStdout("Dry run: nothing written.\n\n")
-        } else if yes || Terminal.ask("Write \(plan.file.path(percentEncoded: false))?") {
+        } else if yes || Terminal.ask("Write \(path)?") {
             done = try planner.apply(plan)
             Output.writeStdout("Written.\n\n")
         } else {
             Output.writeStdout("Nothing written.\n")
             return
         }
-        Output.writeStdout(SimflockCore.InitCommand.summary(done))
+        Output.writeStdout(SimflockCore.InitCommand.summary(done, home: home))
     }
 }

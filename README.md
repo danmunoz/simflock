@@ -93,8 +93,17 @@ Then set up your agents:
 
 ```sh
 simflock setup --recommended --dry-run   # see what it would write
-simflock setup --recommended             # or `simflock setup` for an interactive checklist
+simflock setup --recommended             # or just `simflock setup`, in a terminal
 ```
+
+In a terminal, `simflock setup` takes three steps: **Agents** (tick boxes per agent found, with
+the recommended items already ticked: the skill and hooks, and the sandbox rule only where that
+agent's sandbox is on or cannot be told), **Default device** (a list you can filter by typing, with
+the device the config file already saves preselected) and **Review** (every change grouped by file,
+then a question before anything is written, and a short result). Space ticks, Return goes on, Esc
+goes back a step. Colour appears only in a terminal and stays off with `NO_COLOR` or `TERM=dumb`.
+With an item flag (such as `--recommended`) or without a terminal, `setup` does what the flags name
+and prints one JSON object; with no flag and no terminal it writes only the config file.
 
 `setup` writes the config file and, for each agent it finds (Claude Code, Codex):
 
@@ -169,7 +178,8 @@ Run it yourself, in a terminal of your own. Inside a Claude Code or Codex sessio
 nothing, whatever the flags, and fails with `owner_only`; there only `--dry-run` works.
 
 `simflock setup --remove` takes out only what `setup` wrote, with the same item flags and
-`--dry-run`. It keeps Codex's trust of the hook, so a `setup` after it needs no new trust in
+`--dry-run`; in a terminal with no item flag it shows what it would remove, asks, and prints a
+short text result instead of JSON. It keeps Codex's trust of the hook, so a `setup` after it needs no new trust in
 `/hooks`; after `uninstall`, Codex asks again. `Scripts/install-local.sh --remove` takes a local install out. It first runs
 `simflock setup --remove`, so no hook is left calling a missing binary (with another `simflock`
 still on the `PATH`, such as a Homebrew one, it removes only this install's skill links);
@@ -215,13 +225,14 @@ simflock base 2          shutdown  base          iPhone 18 Pro  27.2     -      
 simflock base 3          shutdown  base          iPhone Duo     27.2     -                 8CB91C78-200D-4F42-B6E6-88A515704EB0
 simflock intelligence 1  shutdown  intelligence  iPhone 18 Pro  27.2     -                 18C794EF-0453-4FA0-818B-67794BD900D7
 
-CLAIM       SIMULATOR        CHECKOUT                   IDENTITY                                   NAME  OWNER          LEASE
-c-b9a1eb17  simflock base 1  /Users/you/Repos/shop-app  6f1c2a9e-4b7d-4e0a-9c35-d2a81f7b6e44/main  -     81227 (alive)  119 min
+CLAIM       SIMULATOR        CHECKOUT          IDENTITY                                   NAME  OWNER          LEASE
+c-b9a1eb17  simflock base 1  ~/Repos/shop-app  6f1c2a9e-4b7d-4e0a-9c35-d2a81f7b6e44/main  -     81227 (alive)  119 min
 
-Memory: 13.8 of 16.0 GB (ceiling 24.0; pressure normal; pool 3.8, test clones 0.0, other simulators 10.0)
-  iPhone 18 Pro (default set, Booted): 10.0 GB
-Disk: 60.2 GB free; the pool takes 5.6 GB
-Pool: 4 of 8 simulators, plus 0 dedicated; 0 of 2 prepares running
+ Memory   13.8 of 16.0 GB budget · ceiling 24.0 · pressure normal
+          pool 3.8 · test clones 0.0 · other simulators 10.0
+          iPhone 18 Pro (default set, Booted): 10.0 GB
+ Disk     60.2 GB free · the pool takes 5.6 GB
+ Pool     4 of 8 simulators · 0 dedicated · 0 of 2 prepares running
 ```
 
 ## How agents use it
@@ -325,8 +336,10 @@ A claim that finds no room waits up to 30 seconds. Then it fails with `pool_busy
 simflock uses the newest iPhone. `trace` turns on the development trace described under **State**.
 
 **Project:** `.simflock.json` at the repository root sets a project's device, runtime, default set
-and name. Write it with `simflock init`: an interactive form in a terminal, or flags (`--device`,
-`--runtime`, `--default`, `--name`, `--unset`). In a linked git worktree, `init` writes the main
+and name. Write it with `simflock init`: in a terminal a form with a row each for the device,
+runtime, default set and name (`←`/`→` change a row, Space lists every device or runtime; values
+read `Automatic (…)` until you pick one), or flags (`--device`, `--runtime`, `--default`, `--name`,
+`--unset`). In a linked git worktree, `init` writes the main
 worktree's file by default, which every worktree reads; `--here` writes the checkout's own file
 instead. A claim's own flags override the manifest, which overrides the config.
 

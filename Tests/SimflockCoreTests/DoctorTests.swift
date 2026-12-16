@@ -52,12 +52,14 @@ import Testing
         #expect(bench.sims.calls("simctl delete").isEmpty)
     }
 
-    @Test func theTextViewStartsWithTheVersionAndEndsWithTheByHandText() throws {
+    @Test func theTextViewOpensWithTheVerdictAndEndsWithTheDeviceHubLine() throws {
         let bench = ClaimBench()
-        let text = try Doc.run(bench).text
-        #expect(text.hasPrefix("simflock 0.1.0, arm64, macOS 27.2\n"))
-        #expect(text.contains("No problems."))
-        #expect(text.hasSuffix(SetupTexts.byHand + "\n"))
+        let text = try Doc.run(bench).text(home: "/Users/tester", width: 78)
+        #expect(text.hasPrefix(" simflock doctor"))
+        #expect(text.split(separator: "\n").first?.hasSuffix("✓ no problems") == true)
+        #expect(text.contains("   simflock    0.1.0 (arm64, macOS 27.2)\n"))
+        #expect(text.hasSuffix("   If you use Device Hub, turn off Settings › \"Stop simulators on quit\".\n"))
+        #expect(!text.contains("By hand"))
     }
 
     @Test func anIntelBuildIsAnArchitectureProblem() throws {
@@ -170,10 +172,10 @@ import Testing
     /// The entries by hand follow the warning in the text view only.
     @Test func theTextViewPrintsTheSandboxEntriesOnlyWithTheWarning() throws {
         let bench = ClaimBench()
-        #expect(try !Doc.run(bench).text.contains("sandbox.excludedCommands"))
+        #expect(try !Doc.run(bench).text(home: "/Users/tester", width: 78).contains("sandbox.excludedCommands"))
         bench.scratch.write(".claude/settings.json", #"{"sandbox": {"enabled": true}}"#)
-        let text = try Doc.run(bench).text
-        #expect(text.contains("sandbox.excludedCommands") && text.contains("[sandbox]"))
+        let text = try Doc.run(bench).text(home: "/Users/tester", width: 78)
+        #expect(text.contains("sandbox.excludedCommands") && text.contains("Run: simflock setup --sandbox --harness claude"))
     }
 
     /// As `status`: three slims with a median over 90 s in the last week.

@@ -1,37 +1,47 @@
 import Foundation
 
-/// The form `init` shows in a terminal: Device, Runtime, Default set and, in a linked worktree,
-/// Location. Index 0 of each value row is "not set". Pure: keys in, rows out; the CLI target reads
-/// the keys in raw mode and draws.
+/// The form `init` shows in a terminal: Device, Runtime, Default set, Name and, in a linked worktree,
+/// Location. Index 0 of each value row is automatic ("not set"). Pure: keys in, rows out; the text it
+/// shows is in `InitFormText.swift`, and the CLI target reads the keys in raw mode and draws.
 public struct InitForm: Sendable {
     public enum Row: Sendable, Equatable {
-        case device, runtime, defaultSet, location
+        case device, runtime, defaultSet, name, location
     }
 
     public let planner: InitPlanner
     public private(set) var rows: [Row]
     public private(set) var cursor = 0
     public let devices: [DeviceType]
-    /// 0 is "not set", else `devices[deviceIndex - 1]`.
+    /// 0 is automatic, else `devices[deviceIndex - 1]`.
     public private(set) var deviceIndex = 0
     public private(set) var runtimes: [RuntimeChoice] = []
-    /// 0 is "not set", else `runtimes[runtimeIndex - 1]`.
+    /// 0 is automatic, else `runtimes[runtimeIndex - 1]`.
     public private(set) var runtimeIndex = 0
     /// The runtime last chosen, chosen again whenever the device runs it, so passing over a device
     /// that does not run it does not lose it.
     private var wantedRuntime: Runtime?
     public let sets: [ServiceSet] = ServiceSet.allCases
-    /// 0 is "not set", else `sets[setIndex - 1]`.
+    /// 0 is automatic, else `sets[setIndex - 1]`.
     public private(set) var setIndex = 0
     public private(set) var locationIndex = 0
+    /// The project name as typed; empty means `derivedName`.
+    public private(set) var name: String
+    /// The name an empty field gives: the manifest's, else the one derived from the folders.
+    public let derivedName: String
     /// The values the form started from: kept as written while their choice is unchanged.
     public let initial: InitValues
+    /// The list opened with Space on Device or Runtime, and the row it picks for. Ids: 0 is automatic,
+    /// else the index into `devices` or `runtimes` plus one.
+    public private(set) var list: ChoiceList?
+    public private(set) var listRow: Row?
 
     public init(planner: InitPlanner, values: InitValues, location: InitLocation) {
         self.planner = planner
         initial = values
-        rows = [.device, .runtime, .defaultSet] + (planner.locations.count > 1 ? [.location] : [])
+        rows = [.device, .runtime, .defaultSet, .name] + (planner.locations.count > 1 ? [.location] : [])
         devices = planner.deviceChoices
+        name = values.name ?? ""
+        derivedName = planner.current?.name ?? planner.checkout.project
         if let type = planner.deviceType(values.device), let index = devices.firstIndex(of: type) {
             deviceIndex = index + 1
         }
@@ -52,10 +62,16 @@ public struct InitForm: Sendable {
 
     public var location: InitLocation { planner.locations[locationIndex] }
 
+    /// The name the form writes: what was typed, else the derived one.
+    public var effectiveName: String {
+        let typed = name.trimmingCharacters(in: .whitespaces)
+        return typed.isEmpty ? derivedName : typed
+    }
+
     /// The values chosen. A choice that names what the form started from keeps its text as written
     /// (an identifier stays an identifier); a new one is a display name or a version.
     public var values: InitValues {
-        var values = InitValues(name: initial.name)
+        var values = InitValues(name: effectiveName)
         if deviceIndex > 0 {
             let device = devices[deviceIndex - 1]
             values.device = planner.deviceType(initial.device) == device ? initial.device : device.name
@@ -72,74 +88,107 @@ public struct InitForm: Sendable {
         effectiveDevice.map { planner.runtimeChoices(for: $0) } ?? []
     }
 
-    /// Applies one key: ↑/↓ move between rows, ←/→ change the row's value (wrapping), Return
-    /// confirms, Ctrl-C, Escape and `q` cancel. Changing the device lists its runtimes again and
-    /// shows the runtime last chosen when the new device runs it, else "not set".
+    // MARK: Keys
+
+    /// Applies one key. In the form: ↑/↓ (or k/j) move between rows, ←/→ (or h/l) change the row's
+    /// value (wrapping), Space lists every device or runtime, Return confirms, Esc and Ctrl-C cancel.
+    /// On the Name row characters are typed (`q`, `h`, `j`, `k`, `l` and Space too) and Backspace
+    /// deletes. With a list open the keys go to it: Return picks, Esc closes it unchanged.
     public mutating func handle(_ key: TerminalKey) -> TerminalOutcome {
+        if list != nil { return handleList(key) }
+        let onName = rows[cursor] == .name
         switch key {
-        case .up: cursor = max(0, cursor - 1)
-        case .down: cursor = min(rows.count - 1, cursor + 1)
-        case .left, .right:
-            let step = key == .left ? -1 : 1
-            switch rows[cursor] {
-            case .device:
-                deviceIndex = Self.cycle(deviceIndex, by: step, count: devices.count + 1)
-                runtimes = runtimeChoices()
-                runtimeIndex = wantedRuntime.flatMap { runtime in runtimes.firstIndex { $0.runtime == runtime } }.map { $0 + 1 } ?? 0
-            case .runtime:
-                runtimeIndex = Self.cycle(runtimeIndex, by: step, count: runtimes.count + 1)
-                wantedRuntime = runtimeIndex > 0 ? runtimes[runtimeIndex - 1].runtime : nil
-            case .defaultSet: setIndex = Self.cycle(setIndex, by: step, count: sets.count + 1)
-            case .location: locationIndex = Self.cycle(locationIndex, by: step, count: planner.locations.count)
+        case .interrupt, .escape: return .cancelled
+        case .enter: return .confirmed
+        case .up: move(-1)
+        case .down: move(1)
+        case .left: change(by: -1)
+        case .right: change(by: 1)
+        case .backspace:
+            if onName, !name.isEmpty { name.removeLast() }
+        case let .character(character):
+            if onName {
+                name.append(character)
+            } else {
+                switch character {
+                case "k": move(-1)
+                case "j": move(1)
+                case "h": change(by: -1)
+                case "l": change(by: 1)
+                case " ": openList()
+                default: break
+                }
             }
-        case .confirm: return .confirmed
-        case .cancel: return .cancelled
-        case .toggle, .other: break
+        case .other: break
         }
         return .pending
+    }
+
+    private mutating func move(_ step: Int) {
+        cursor = max(0, min(rows.count - 1, cursor + step))
+    }
+
+    /// Changing the device lists its runtimes again and shows the runtime last chosen when the new
+    /// device runs it, else automatic.
+    private mutating func change(by step: Int) {
+        switch rows[cursor] {
+        case .device: setDevice(Self.cycle(deviceIndex, by: step, count: devices.count + 1))
+        case .runtime: setRuntime(Self.cycle(runtimeIndex, by: step, count: runtimes.count + 1))
+        case .defaultSet: setIndex = Self.cycle(setIndex, by: step, count: sets.count + 1)
+        case .location: locationIndex = Self.cycle(locationIndex, by: step, count: planner.locations.count)
+        case .name: break
+        }
+    }
+
+    private mutating func setDevice(_ index: Int) {
+        deviceIndex = index
+        runtimes = runtimeChoices()
+        runtimeIndex = wantedRuntime.flatMap { runtime in runtimes.firstIndex { $0.runtime == runtime } }.map { $0 + 1 } ?? 0
+    }
+
+    private mutating func setRuntime(_ index: Int) {
+        runtimeIndex = index
+        wantedRuntime = index > 0 ? runtimes[index - 1].runtime : nil
+    }
+
+    private mutating func openList() {
+        let row = rows[cursor]
+        switch row {
+        case .device:
+            let entries = [ChoiceList.Entry(id: 0, title: automaticLabel(.device))]
+                + devices.enumerated().map { ChoiceList.Entry(id: $0.offset + 1, title: $0.element.name) }
+            list = ChoiceList(entries: entries, selected: deviceIndex, noun: "device")
+        case .runtime:
+            let entries = [ChoiceList.Entry(id: 0, title: automaticLabel(.runtime))]
+                + runtimes.enumerated().map { ChoiceList.Entry(id: $0.offset + 1, title: $0.element.label) }
+            list = ChoiceList(entries: entries, selected: runtimeIndex, noun: "runtime")
+        default: return
+        }
+        listRow = row
+    }
+
+    private mutating func handleList(_ key: TerminalKey) -> TerminalOutcome {
+        guard var open = list else { return .pending }
+        switch open.handle(key) {
+        case .cancelled: return .cancelled
+        case .back: closeList()
+        case .confirmed:
+            if let id = open.current?.id {
+                if listRow == .device { setDevice(id) } else { setRuntime(id) }
+            }
+            closeList()
+        case .pending: list = open
+        }
+        return .pending
+    }
+
+    private mutating func closeList() {
+        list = nil
+        listRow = nil
     }
 
     static func cycle(_ index: Int, by step: Int, count: Int) -> Int {
         guard count > 0 else { return 0 }
         return ((index + step) % count + count) % count
-    }
-
-    /// The text each row shows for its value.
-    public func label(_ row: Row) -> String {
-        switch row {
-        case .device:
-            if deviceIndex > 0 { return devices[deviceIndex - 1].name }
-            return "not set: this Mac's default" + (planner.macDefaultDevice.map { ", now \($0.name)" } ?? "")
-        case .runtime:
-            if runtimeIndex > 0 { return runtimes[runtimeIndex - 1].label }
-            return "not set: the newest that runs it" + (runtimes.first.map { ", now \($0.label)" } ?? "")
-        case .defaultSet:
-            return setIndex > 0 ? sets[setIndex - 1].rawValue : "not set: \(ServiceSet.default.rawValue)"
-        case .location:
-            return location == .main ? "main worktree (every worktree reads it)" : "this checkout (commit it with the branch)"
-        }
-    }
-
-    /// The form as lines, the cursor's row marked with `>`.
-    public func lines() -> [String] {
-        var lines = ["simflock init: ↑/↓ choose a row, ←/→ change it, Return continues, Esc cancels.", ""]
-        for (index, row) in rows.enumerated() {
-            let pointer = index == cursor ? ">" : " "
-            let title: String = switch row {
-            case .device: "Device"
-            case .runtime: "Runtime"
-            case .defaultSet: "Default set"
-            case .location: "Location"
-            }
-            let position: String = switch row {
-            case .device: "  (\(deviceIndex + 1) of \(devices.count + 1))"
-            case .runtime: "  (\(runtimeIndex + 1) of \(runtimes.count + 1))"
-            default: ""
-            }
-            lines.append("\(pointer) \(title.padding(toLength: 12, withPad: " ", startingAt: 0)) ◂ \(label(row)) ▸\(position)")
-        }
-        lines.append("")
-        lines.append("  Writes \(planner.file(location).path(percentEncoded: false))")
-        return lines
     }
 }

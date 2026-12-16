@@ -160,7 +160,8 @@ import Testing
         let item = try #require(Un.item(report, "state_folder"))
         #expect(item.result == "would_remove" && item.kept.count == 1 && !item.lines.isEmpty)
         #expect(report.hasWork)
-        #expect(report.text.contains("kept: ") && !report.text.contains("Nothing of simflock's to delete."))
+        let text = report.text(home: "/Users/tester", width: 78)
+        #expect(text.contains("kept: ") && !text.contains("Nothing of simflock's to delete."))
     }
 
     @Test func aStateFolderWithOnlyAnotherFileIsLeftUntouched() throws {

@@ -44,8 +44,11 @@ struct UninstallCommand: LockingCommand {
             Output.writeStdout(Output.successLine(report.json))
             return
         }
+        let home = dependencies.environment.homeDirectory.path(percentEncoded: false)
+        let width = Terminal.reportWidth
+        let style = Terminal.style
         let report = try SimflockCore.UninstallCommand.run(dependencies, request: request, commandLine: commandLine) { plan in
-            Output.writeStdout("simflock uninstall will delete:\n\n" + plan.text + "\n")
+            Output.writeStdout(plan.text(home: home, width: width, style: style) + "\n")
             guard plan.hasWork, !yes else { return .yes }
             guard Terminal.ask("Delete all of this?") else { return .no }
             var settings: Set<Harness> = []
@@ -60,11 +63,11 @@ struct UninstallCommand: LockingCommand {
         }
         switch report.result {
         case .wouldDelete:
-            Output.writeStdout("simflock uninstall would delete:\n\n" + report.text + "\nDry run: nothing deleted.\n")
+            Output.writeStdout(report.text(home: home, width: width, style: style) + "\n Dry run: nothing deleted.\n")
         case .cancelled:
             Output.writeStdout("simflock uninstall cancelled; nothing changed.\n")
         case .done, .incomplete:
-            Output.writeStdout("\n" + report.text)
+            Output.writeStdout("\n" + report.text(home: home, width: width, style: style))
         }
     }
 }

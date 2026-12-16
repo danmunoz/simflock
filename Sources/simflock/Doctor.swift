@@ -34,7 +34,8 @@ struct DoctorCommand: LockingCommand {
         let report = try SimflockCore.DoctorCommand.run(
             dependencies, host: Self.host, request: .init(fix: fix, adopt: adopt), commandLine: commandLine
         )
-        Output.writeStdout(human ? report.text : Output.successLine(report.json))
+        let home = dependencies.environment.homeDirectory.path(percentEncoded: false)
+        Output.writeStdout(human ? report.text(home: home, width: Terminal.reportWidth, style: Terminal.style) : Output.successLine(report.json))
     }
 
     /// What only the running binary knows: its version, its architecture and the macOS it runs on.

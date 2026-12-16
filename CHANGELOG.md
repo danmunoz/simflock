@@ -6,7 +6,33 @@ All notable changes to simflock are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `setup` in a terminal is three framed steps: Agents (tick boxes, with the recommended items
+  already ticked: the skill and hooks for each agent found, and the sandbox rule only where that
+  agent's sandbox is on or cannot be told), Default device (a list you filter by typing, with the
+  saved device preselected) and Review (the changes grouped by file, a question, then a short result
+  with the next steps). Before, only the config file started ticked. `setup` with an item flag or
+  without a terminal is unchanged, and still writes only the config file when given no flag there.
+- `setup --remove` in a terminal with no item flag shows a review and prints a short text result
+  instead of JSON.
+- `init` in a terminal skips the "Configure?" question and shows a framed form with Device, Runtime,
+  Default set, Name (typed in place) and, in a linked worktree, Location. Space on Device or Runtime
+  opens a filterable list, and unset values read `Automatic (…)` instead of `not set: …`.
+- Screens are cut to the terminal width, colour shows only in a terminal and stays off with
+  `NO_COLOR` or `TERM=dumb`, paths under your home folder show as `~/…`, `q` no longer cancels where
+  you can type text, and Esc goes back a step in `setup`.
+- `doctor --human` opens with a verdict and aligns its facts, `status --human` aligns its Memory,
+  Disk and Pool lines, and `uninstall` in a terminal groups its output under headed sections. Their
+  JSON is unchanged.
+- `simflock --help` opens with a line for people, `setup --help` starts with a summary of the
+  steps, and `--default-device` shows as `<device>`. The Homebrew caveats point to `simflock setup`
+  and say to run `simflock uninstall` before `brew uninstall`.
+
 ### Fixed
+
+- A form in a narrow terminal window no longer redraws over itself: every screen line is cut to the
+  window width.
 
 - `uninstall` also removes Codex's `/hooks` trust of simflock's SessionEnd hook from
   `~/.codex/config.toml` (with a `.bak` copy), with Codex's other settings and only on the owner's

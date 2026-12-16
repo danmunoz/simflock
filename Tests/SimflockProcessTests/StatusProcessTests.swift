@@ -56,7 +56,7 @@ import Testing
         let lines = result.stdoutText.split(separator: "\n", omittingEmptySubsequences: false)
         #expect(lines.first?.hasPrefix("SIMULATOR") == true)
         #expect(lines.contains { $0.hasPrefix("simflock base 1") && $0.contains("shutdown") && $0.contains(udid) })
-        #expect(result.stdoutText.contains("Memory: 0.0 of 64.0 GB"))
+        #expect(result.stdoutText.contains(" Memory   0.0 of 64.0 GB budget"))
         #expect(!result.stdoutText.hasPrefix("{"))
     }
 

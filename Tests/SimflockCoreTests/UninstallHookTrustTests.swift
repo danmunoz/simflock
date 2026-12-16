@@ -115,7 +115,8 @@ import Testing
         bench.scratch.write(".codex/config.toml", before)
         let report = try Un.run(bench, .init(dryRun: true))
         #expect(Un.item(report, "hook_trust", .codex)?.result == "would_remove")
-        #expect(report.text.contains("Codex hook trust in /hooks, \(bench.scratch.path(".codex/config.toml")): remove"))
+        let text = report.text(home: "/Users/tester", width: 78)
+        #expect(text.contains("Codex hook trust in /hooks") && text.contains(bench.scratch.path(".codex/config.toml")) && text.contains(": remove"))
         #expect(try Self.read(bench) == before)
         #expect(!Un.exists(bench, ".codex/config.toml.bak"))
     }

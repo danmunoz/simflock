@@ -47,12 +47,20 @@ public struct SetupPlanner: Sendable {
         files.path(item, config: configFile)
     }
 
-    /// iPhone device types with a usable runtime, the automatic one first, for the checklist.
+    /// iPhone device types with a usable runtime, the automatic one first, then the newest model
+    /// first, for the device step.
     public var deviceChoices: [DeviceType] {
         let supported = Set(catalog.usableRuntimes.flatMap(\.supportedDeviceTypes))
         let phones = catalog.deviceTypes.filter { $0.productFamily == "iPhone" && supported.contains($0.identifier) }
         let automatic = catalog.automaticDefaultDevice()
-        return (automatic.map { [$0] } ?? []) + phones.filter { $0 != automatic }.sorted { $0.name < $1.name }
+        let rest = phones.filter { $0 != automatic }.sorted { lhs, rhs in
+            let left = lhs.modelNumbers ?? (0, 0)
+            let right = rhs.modelNumbers ?? (0, 0)
+            if left.major != right.major { return left.major > right.major }
+            if left.minor != right.minor { return left.minor > right.minor }
+            return lhs.name < rhs.name
+        }
+        return (automatic.map { [$0] } ?? []) + rest
     }
 
     /// `--default-device` by identifier or name, else the automatic default device.

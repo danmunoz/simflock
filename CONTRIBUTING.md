@@ -90,7 +90,7 @@ deleted at the end, also when the script is interrupted.
 
 | Path | What it is |
 |---|---|
-| `Sources/SimflockCore/` | The logic, by area: `State/` (lock, state file, event log), `Pool/` (reconcile, matching, limits, eviction, prepare, reset, claim and release planning), `Simulators/` (`simctl` and SimSlim calls), `Inputs/` (service sets, config, project manifest, checkout), `Identity/` (process table, agent identity), `Hook/` (Claude Code and Codex hooks), `Setup/` (`setup` and `init`), `Commands/`, `Skill/`, `Preflight/`, `Support/` |
+| `Sources/SimflockCore/` | The logic, by area: `State/` (lock, state file, event log), `Pool/` (reconcile, matching, limits, eviction, prepare, reset, claim and release planning), `Simulators/` (`simctl` and SimSlim calls), `Inputs/` (service sets, config, project manifest, checkout), `Identity/` (process table, agent identity), `Hook/` (Claude Code and Codex hooks), `Setup/` (`setup` and `init`), `Terminal/` (frames, keys, colour and the filterable list the interactive screens share), `Commands/`, `Skill/`, `Preflight/`, `Support/` |
 | `Sources/simflock/` | The command-line tool: argument parsing, one file per command, and the real dependencies passed to Core |
 | `Sources/SimflockTestSupport/` | Fakes shared by the test targets (not installed) |
 | `Sources/simflock-fakesim/` | A fake `simctl` and `simslim` with simulators on disk and switches for delays and failures (not installed) |

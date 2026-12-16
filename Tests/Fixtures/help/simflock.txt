@@ -1,5 +1,8 @@
 OVERVIEW: A shared pool of slim iOS simulators for coding agents.
 
+People: run `simflock setup` once, then `simflock doctor --human` and `simflock status --human` to
+look around.
+
 Agents: follow the simflock skill (`simflock setup --skill` links it). Every command prints JSON on
 stdout; a failure is one JSON object on stderr with error, action, message and, where there is one,
 next.

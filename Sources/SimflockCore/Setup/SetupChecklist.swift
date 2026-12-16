@@ -1,11 +1,10 @@
 import Foundation
 
-/// The checklist `setup` shows in a terminal: Config first, then each agent found with its items
-/// and their states. Only the config file starts selected. Pure: keys in, rows out; the CLI target
-/// reads the keys in raw mode and draws.
+/// Step 1 of `setup` in a terminal: each agent found with its skill, hooks and sandbox rule as tick
+/// boxes. Pure: keys in, content lines out; the CLI target reads the keys in raw mode and draws the
+/// frame around the lines.
 public struct SetupChecklist: Sendable, Equatable {
     public enum Row: Sendable, Equatable {
-        case config
         case agent(AgentFound)
         case item(SetupItemID)
     }
@@ -13,102 +12,97 @@ public struct SetupChecklist: Sendable, Equatable {
     public typealias Key = TerminalKey
     public typealias Outcome = TerminalOutcome
 
-    public private(set) var rows: [Row]
-    /// The row the cursor is on; always a selectable one.
-    public private(set) var cursor: Int
-    public private(set) var selected: Set<SetupItemID>
-    public let devices: [DeviceType]
-    public private(set) var deviceIndex: Int
-    /// Each item's state; the caller updates the config file's when the device changes.
-    public var states: [SetupItemID: SetupState]
-    public var paths: [SetupItemID: String]
+    public static let title = "simflock setup"
+    public static let stepLabel = "step 1 of 3 · Agents"
+    public static let instruction = "Choose what simflock adds to each agent. Recommended items are ticked."
+    public static let hints = "↑/↓ move · Space toggle · a all · n none · Return next · Esc cancel"
+    public static let noAgents = "No coding agent found (looked for ~/.claude, claude, ~/.codex, codex and Codex.app)."
 
-    public init(
-        agents: [AgentFound], devices: [DeviceType], device: DeviceType, states: [SetupItemID: SetupState],
-        paths: [SetupItemID: String]
-    ) {
-        var rows: [Row] = [.config]
+    public let agents: [AgentFound]
+    public private(set) var rows: [Row]
+    /// The row the cursor is on (always a tickable or set-up one that is not skipped), nil with none.
+    public private(set) var cursor: Int?
+    public private(set) var selected: Set<SetupItemID>
+    /// Each item's state.
+    public let states: [SetupItemID: SetupState]
+    /// Where each item writes, as a full path; shown with `~` in the detail line.
+    public let paths: [SetupItemID: String]
+
+    public init(agents: [AgentFound], states: [SetupItemID: SetupState], paths: [SetupItemID: String]) {
+        self.agents = agents
+        var rows: [Row] = []
         for agent in agents {
             rows.append(.agent(agent))
-            rows += [.skill, .hooks, .sandbox].map { Row.item(SetupItemID($0, agent.harness)) }
+            rows += Self.kinds.map { Row.item(SetupItemID($0, agent.harness)) }
         }
         self.rows = rows
-        cursor = 0
-        selected = [.config]
-        self.devices = devices.contains(device) ? devices : [device] + devices
-        deviceIndex = self.devices.firstIndex(of: device) ?? 0
         self.states = states
         self.paths = paths
+        selected = Set(agents.flatMap { agent in
+            Self.kinds.map { SetupItemID($0, agent.harness) }.filter { Self.isPreTicked($0, agent: agent, state: states[$0]) }
+        })
+        cursor = rows.indices.first { Self.item(rows[$0]).map { Self.isTickable(states[$0]) } ?? false }
     }
 
-    public var device: DeviceType { devices[deviceIndex] }
+    static let kinds: [SetupItemID.Kind] = [.skill, .hooks, .sandbox]
 
-    func item(at index: Int) -> SetupItemID? {
-        switch rows[index] {
-        case .config: .config
-        case let .item(item): item
-        case .agent: nil
+    /// Skill and hooks that are not set up; the sandbox rule too unless the agent's sandbox is off.
+    /// Never one that differs.
+    static func isPreTicked(_ item: SetupItemID, agent: AgentFound, state: SetupState?) -> Bool {
+        guard state == .notSetUp else { return false }
+        return item.kind != .sandbox || agent.sandboxOn != false
+    }
+
+    /// Not set up or different: the states a tick means something for.
+    static func isTickable(_ state: SetupState?) -> Bool {
+        switch state {
+        case .notSetUp?, .different?: true
+        case .setUp?, .unavailable?, nil: false
         }
     }
 
-    func isSelectable(_ index: Int) -> Bool {
-        guard let item = item(at: index) else { return false }
-        if case .unavailable = states[item] { return false }
-        return true
+    static func item(_ row: Row) -> SetupItemID? {
+        if case let .item(item) = row { item } else { nil }
     }
 
-    /// Applies one key. Up and down skip agent headers and unavailable items; space toggles;
-    /// left and right change the default device on the config row; Return confirms; Ctrl-C,
-    /// Escape and q cancel.
+    /// A row the cursor may stop on: an item that is not set up, differs or can be set up again;
+    /// set-up and unavailable items are skipped.
+    func isSelectable(_ index: Int) -> Bool {
+        Self.item(rows[index]).map { Self.isTickable(states[$0]) } ?? false
+    }
+
+    /// The items ticked, in setup order.
+    public var chosen: [SetupItemID] { selected.sorted() }
+
+    /// Applies one key: ↑/↓ or k/j move (skipping headers and items that cannot be ticked), Space
+    /// toggles, `a` ticks everything tickable, `n` clears, Return goes on, Esc goes back, `q` and
+    /// Ctrl-C cancel.
     public mutating func handle(_ key: Key) -> Outcome {
         switch key {
-        case .up, .down:
-            let step = key == .up ? -1 : 1
-            var index = cursor + step
-            while rows.indices.contains(index), !isSelectable(index) { index += step }
-            if rows.indices.contains(index) { cursor = index }
-        case .left, .right:
-            guard rows[cursor] == .config, !devices.isEmpty else { break }
-            deviceIndex = (deviceIndex + (key == .left ? devices.count - 1 : 1)) % devices.count
-        case .toggle:
-            guard let item = item(at: cursor), isSelectable(cursor) else { break }
+        case .up, .character("k"): move(-1)
+        case .down, .character("j"): move(1)
+        case .character(" "):
+            guard let cursor, let item = Self.item(rows[cursor]) else { break }
             if selected.contains(item) { selected.remove(item) } else { selected.insert(item) }
-        case .confirm:
-            return .confirmed
-        case .cancel:
-            return .cancelled
-        case .other:
-            break
+        case .character("a"):
+            selected = Set(rows.compactMap(Self.item).filter { Self.isTickable(states[$0]) })
+        case .character("n"):
+            selected = []
+        case .enter: return .confirmed
+        case .escape: return .back
+        case .interrupt, .character("q"): return .cancelled
+        case .left, .right, .backspace, .character, .other: break
         }
         return .pending
     }
 
-    /// The keys in bytes read from a terminal in raw mode (`TerminalKeys.parse`).
-    public static func keys(_ bytes: [UInt8]) -> [Key] {
-        TerminalKeys.parse(bytes)
+    private mutating func move(_ step: Int) {
+        guard var index = cursor else { return }
+        index += step
+        while rows.indices.contains(index), !isSelectable(index) { index += step }
+        if rows.indices.contains(index) { cursor = index }
     }
 
-    /// The checklist as lines, the cursor's row marked with `>`.
-    public func lines() -> [String] {
-        var lines = ["simflock setup: Space toggles, ←/→ change the default device, Return continues, Esc cancels.", ""]
-        for (index, row) in rows.enumerated() {
-            let pointer = index == cursor ? ">" : " "
-            switch row {
-            case let .agent(agent):
-                let sandbox = agent.sandboxOn.map { $0 ? "on" : "off" } ?? "unknown"
-                lines.append("")
-                lines.append("  \(agent.harness.displayName) (sandbox \(sandbox))")
-            case .config, .item:
-                guard let item = item(at: index) else { continue }
-                let box: String
-                if case .unavailable = states[item] { box = "[-]" } else { box = selected.contains(item) ? "[x]" : "[ ]" }
-                var text = "\(pointer) \(box) \(item.title)"
-                if item == .config { text += ": defaultDevice \"\(device.name)\" ◂ ▸" }
-                text += "  (\(states[item]?.label ?? "?"))"
-                if let path = paths[item] { text += "\n        \(path)" }
-                lines.append(text)
-            }
-        }
-        return lines
-    }
+    /// The highlighted item.
+    public var current: SetupItemID? { cursor.flatMap { Self.item(rows[$0]) } }
 }

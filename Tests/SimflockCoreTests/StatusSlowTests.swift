@@ -77,6 +77,8 @@ import Testing
         let report = try StatusCommand.run(deps, commandLine: "simflock status")
         #expect(report.slow?.medianSlimSeconds == 100)
         #expect(report.json.compact.contains(#""slow":{"medianSlimSeconds":100.0"#))
-        #expect(report.table.contains("Slow: Simulator work on this Mac is slow."))
+        let text = report.table(home: "/Users/tester", width: 78)
+        #expect(text.contains(" Slow     Simulator work on this Mac is slow."))
+        #expect(text.contains("          simslim on: median 100.0 s over 3 runs\n"))
     }
 }
