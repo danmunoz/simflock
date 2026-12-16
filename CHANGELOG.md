@@ -6,6 +6,8 @@ All notable changes to simflock are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
 ### Changed
 
 - `setup` in a terminal is three framed steps: Agents (tick boxes, with the recommended items
@@ -33,7 +35,6 @@ All notable changes to simflock are listed here. The format follows
 
 - A form in a narrow terminal window no longer redraws over itself: every screen line is cut to the
   window width.
-
 - `uninstall` also removes Codex's `/hooks` trust of simflock's SessionEnd hook from
   `~/.codex/config.toml` (with a `.bak` copy), with Codex's other settings and only on the owner's
   yes for them. Before, a `setup` after `uninstall` wrote the same hook and Codex ran it on the old

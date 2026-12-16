@@ -29,7 +29,7 @@ simulator count. Every simulator is slimmed with [SimSlim](https://github.com/Mo
 before its first boot, so it runs only the iOS services its task needs.
 
 > [!NOTE]
-> **Version 0.1.0.** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
+> **Version 0.1.1.** `claim`, `release`, `status`, `setup`, `init`, `doctor`,
 > `uninstall` and `hook` work end to end.
 
 ## Features
